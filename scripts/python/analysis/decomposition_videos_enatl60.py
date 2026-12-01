@@ -518,7 +518,7 @@ if __name__ == "__main__":
         plots.set_rowtitles(["ѱ", "Δѱ"], axs)
 
         im_psi_ref = plots.imshow(
-            psi_recs[0], ax=axs[0, 0], vmin=-psi_refs_max, vmax=psi_refs_max
+            psi_refs[0], ax=axs[0, 0], vmin=-psi_refs_max, vmax=psi_refs_max
         )
         im_psi_diff = plots.imshow(
             psi_diffs[0], ax=axs[0, 1], vmin=-psi_diffs_max, vmax=psi_diffs_max
@@ -589,71 +589,3 @@ if __name__ == "__main__":
         videos = output.folder / "videos"
         anim = FuncAnimation(fig, update, frames=len(psi_recs))
         anim.save(videos / f"decomposition_cycle_{c + 1}.mp4", fps=15)
-
-        fig, axs = plots.subplots(2, 2)
-
-        plots.set_coltitles(
-            ["Rotational component", "Divergent component"], axs
-        )
-        plots.set_rowtitles(["Zonal velocity", "Meridional velocity"], axs)
-
-        u_rot = crop(u_rot.to_numpy(), 25)
-        v_rot = crop(v_rot.to_numpy(), 25)
-        u_div = crop(u_div.to_numpy(), 25)
-        v_div = crop(v_div.to_numpy(), 25)
-
-        u_rot_max = np.nanmax(np.abs(u_rot)).item()
-        u_div_max = np.nanmax(np.abs(u_div)).item()
-        v_rot_max = np.nanmax(np.abs(v_rot)).item()
-        v_div_max = np.nanmax(np.abs(v_div)).item()
-
-        im_u_rot = plots.imshow(
-            u_rot[0], ax=axs[0, 0], vmin=-u_rot_max, vmax=u_rot_max
-        )
-        im_u_div = plots.imshow(
-            u_div[0], ax=axs[0, 1], vmin=-u_div_max, vmax=u_div_max
-        )
-        im_v_rot = plots.imshow(
-            v_rot[0], ax=axs[1, 0], vmin=-v_rot_max, vmax=v_rot_max
-        )
-        im_v_div = plots.imshow(
-            v_div[0], ax=axs[1, 1], vmin=-v_div_max, vmax=v_div_max
-        )
-
-        times = torch.arange(len(u_rot), **specs) * data_dt
-
-        suptitle = plots.blittable_suptitle(
-            (
-                f"Season: {params['season']}, "
-                f"cycle {step(c + 1, params['cycles'])}"
-                f"\nTime: {sec2text(times[0].item())}"
-            ),
-            fig,
-            axs[0, 1],
-            y=0.975,
-        )
-
-        plt.tight_layout()
-
-        def update(frame: int) -> tuple[Artist, ...]:
-            """Update."""
-            suptitle.set_text(
-                f"Season: {params['season']}, "
-                f"cycle {step(c + 1, params['cycles'])}"
-                f"\nTime: {sec2text(times[frame].item())}"
-            )
-            im_u_rot.set_array(retrieve_imshow_data(u_rot[frame]))
-            im_u_div.set_array(retrieve_imshow_data(u_div[frame]))
-            im_v_rot.set_array(retrieve_imshow_data(v_rot[frame]))
-            im_v_div.set_array(retrieve_imshow_data(v_div[frame]))
-            return (
-                suptitle,
-                im_u_rot,
-                im_u_div,
-                im_v_rot,
-                im_v_div,
-            )
-
-        videos = output.folder / "videos"
-        anim = FuncAnimation(fig, update, frames=len(u_rot))
-        anim.save(videos / f"decomposition_uv_cycle_{c + 1}.mp4", fps=15)
