@@ -37,7 +37,13 @@ if [ "$long_optim" = true ]; then
     optim_args+=" -o 800"
 fi
 if [ "$HR" = true ]; then
-    optim_args+=" --dt 2400 --dx 5000 --dy 5000 --sigma-ic 12 --sigma-bc 12"
+    optim_args+=" --dt 2400 --dx 5000 --dy 5000"
+    if [ "$ICBC" = false ]; then
+        optim_args+="--sigma-ic 12 --sigma-bc 12"
+    fi
+fi
+if [ "$ICBC" = true ]; then
+    cmd=$(sed -E 's/(--presets=[^ ]+)\.([^. ]+)/\1_icbc.\2/' <<< "$cmd")
 fi
 
 # Build the four command variants

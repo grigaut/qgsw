@@ -86,7 +86,12 @@ from qgsw.scripts.parameterizations import kappa_to_alpha
 from qgsw.scripts.pv import build_pv_funcs
 from qgsw.scripts.setups.bases import (
     retrieve_bases_params,
+    retrieve_icbc_bases_params,
     setup_basis,
+)
+from qgsw.scripts.setups.boundaries import (
+    get_psi_bc,
+    retrieve_bc,
 )
 from qgsw.scripts.setups.callbacks import (
     pre_cycle_bases_setup,
@@ -110,8 +115,11 @@ from qgsw.utils.storage import get_path_from_env
 if TYPE_CHECKING:
     import xarray as xr
 
+    from qgsw.decomposition.base import SpaceDecomposition
+
 torch.backends.cudnn.deterministic = True
 torch.set_grad_enabled(False)
+
 b = 4
 
 if __name__ == "__main__":
@@ -143,6 +151,12 @@ if __name__ == "__main__":
     basis_chi = OptimBasisParser("basis-chi")
     basis_chi.set_presets(presets)
     basis_chi.retrieve()
+    basis_bc = OptimBasisParser("basis-bc")
+    basis_bc.set_presets(presets)
+    basis_bc.retrieve()
+    basis_ic = OptimBasisParser("basis-ic")
+    basis_ic.set_presets(presets)
+    basis_ic.retrieve()
     alpha_parser = OptimParamParser("alpha")
     alpha_parser.set_presets(presets)
     alpha_parser.retrieve()
@@ -163,6 +177,7 @@ if __name__ == "__main__":
     bases_parsers = retrieve_bases_params(
         args.model_type, basis_dyn, basis_ext, basis_psi, basis_chi
     )
+    bases_parsers |= retrieve_icbc_bases_params(basis_ic, basis_bc)
 
     dyn_regs = {}
     dyn_regs["qg"] = args.dyn_reg_qg and (not args.no_reg)
@@ -302,7 +317,7 @@ if __name__ == "__main__":
         msg_reg = (
             f"[Dynamical regularization] {dyn_regs} with ɣ_dyn = {dyn_gammas}"  # noqa: RUF001
             f"\n[Background regularization] {bases_bkg}"
-            f" with ɣ_reg = {bases_gammas}"  # noqa: RUF001
+            f"\nwith ɣ_reg = {bases_gammas}"  # noqa: RUF001
         )
     else:
         msg_reg = "No regularization."
@@ -583,6 +598,9 @@ if __name__ == "__main__":
 
             pre_cycle_bases_setup(model, bases, coefs_scaled, tensors["alpha"])
 
+            bcs = [retrieve_bc(space_2d, bases, t, width=6) for t in times]
+            ic: SpaceDecomposition = bases["ic"]
+
             dyn_reg_fns = setup_dynamical_regs(
                 dyn_regs,
                 bases,
@@ -591,11 +609,18 @@ if __name__ == "__main__":
                 beta_plane,
                 beta_effect_wide[..., b:-b],
                 T,
-                wide=True,
             )
             bkg_reg_fns = setup_background_regs(bases_parsers)
 
-            init_model(model, psi0, psi_bcs, psi_bcs_w, build_q_rg, times, b)
+            init_model(
+                model,
+                psi0 + ic.localize(*space_2d.psi.xy)[None, None, ...],
+                [psi_bcs[i] + get_psi_bc(b_) for i, b_ in enumerate(bcs)],
+                [psi_bcs_w[i] + b_ for i, b_ in enumerate(bcs)],
+                build_q_rg,
+                times,
+                b,
+            )
 
             obs = torch.tensor(0, **specs)
             dyn = torch.tensor(0, **specs)

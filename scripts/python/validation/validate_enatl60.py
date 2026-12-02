@@ -11,7 +11,10 @@ import xarray as xr
 from qgsw.cli import parse_output_folder, parse_run_id
 from qgsw.configs.core import Configuration
 from qgsw.decomposition.coefficients import DecompositionCoefs
-from qgsw.decomposition.core import build_basis_from_params_dict
+from qgsw.decomposition.core import (
+    build_basis_from_params_dict,
+    build_space_basis_from_params_dict,
+)
 from qgsw.eNATL60 import seasons
 from qgsw.eNATL60.fields_computations import (
     compute_streamfunction_with_atmospheric_pressure_xy_avg,
@@ -61,6 +64,11 @@ from qgsw.scripts.output import (
     retrieve_output_folder,
 )
 from qgsw.scripts.pv import build_pv_funcs
+from qgsw.scripts.setups.boundaries import (
+    BCBasisNames,
+    get_psi_bc,
+    retrieve_bc,
+)
 from qgsw.scripts.setups.model import setup_model
 from qgsw.scripts.validation import Losses
 from qgsw.solver.boundary_conditions.base import Boundaries
@@ -86,7 +94,7 @@ n_file_per_cycle = 20
 b = 4
 
 
-def setup(
+def setup(  # noqa: PLR0915
     cycle: int,
     output: OutputFolder,
     model: QGPSIQ | SurfaceVorticity,
@@ -100,6 +108,7 @@ def setup(
             Callable[[Boundaries], Boundaries],
         ],
     ],
+    wide_space: SpaceDiscretization2D,
 ) -> bool:
     """Setup model.
 
@@ -111,6 +120,7 @@ def setup(
         sfs (torch.Tensor): Filtered streamfunctions (boundaries).
         times (torch.Tensor): Times.
         build_pv (Callable): PV func.
+        wide_space (SpaceDiscretization2D): Wide psace to localize BC onto.
 
     Returns:
         torch.Tensor | None: Wind conversion coefficient if available.
@@ -162,9 +172,53 @@ def setup(
         coefs = DecompositionCoefs.from_dict(results["chi"])
         basis_chi_a.set_coefs(coefs)
         model.basis_chi_a = basis_chi_a
-    psi_bcs = [extract_psi_bc(psi, b) for psi in sfs]
-    psi_bcs_w = [extract_wide_psi_bc(psi, b, clone=True) for psi in sfs]
-    init_model(model, psi0, psi_bcs, psi_bcs_w, build_pv, times, b)
+
+    if model.get_type() == QGPSIQ.get_type():
+        psi_bcs = [extract_psi_bc(psi, b) for psi in sfs]
+        psi_bcs_w = [extract_wide_psi_bc(psi, b, clone=True) for psi in sfs]
+        init_model(model, psi0, psi_bcs, psi_bcs_w, build_pv, times, b)
+        return False
+
+    bcs_bases = {
+        BCBasisNames.TOP.value: build_basis_from_params_dict(
+            bases_params[BCBasisNames.TOP.value]
+        ),
+        BCBasisNames.BOTTOM.value: build_basis_from_params_dict(
+            bases_params[BCBasisNames.BOTTOM.value]
+        ),
+        BCBasisNames.LEFT.value: build_basis_from_params_dict(
+            bases_params[BCBasisNames.LEFT.value]
+        ),
+        BCBasisNames.RIGHT.value: build_basis_from_params_dict(
+            bases_params[BCBasisNames.RIGHT.value]
+        ),
+    }
+
+    for k, basis in bcs_bases.items():
+        basis.set_coefs(DecompositionCoefs.from_dict(results[k]))
+
+    ic_basis = build_space_basis_from_params_dict(bases_params["ic"])
+    ic_basis.set_coefs(DecompositionCoefs.from_dict(results["ic"]))
+
+    bcs = [retrieve_bc(wide_space, bcs_bases, t, width=6) for t in times]
+
+    psi_bcs = [
+        extract_psi_bc(psi, b) + get_psi_bc(bcs[i])
+        for i, psi in enumerate(sfs)
+    ]
+    psi_bcs_w = [
+        extract_wide_psi_bc(psi, b, clone=True) + bcs[i]
+        for i, psi in enumerate(sfs)
+    ]
+    init_model(
+        model,
+        psi0 + ic_basis.localize(*wide_space.psi.xy)[None, None, ...],
+        psi_bcs,
+        psi_bcs_w,
+        build_pv,
+        times,
+        b,
+    )
     return False
 
 
@@ -513,13 +567,7 @@ if __name__ == "__main__":
         # Same order as training: reset time, then setup, then run.
         model.reset_time()
         losses.no_data = setup(
-            c,
-            output,
-            model,
-            psi0,
-            psis_f,
-            times,
-            build_q_rg,
+            c, output, model, psi0, psis_f, times, build_q_rg, space_2d
         )
         del psis_f
         gc.collect()

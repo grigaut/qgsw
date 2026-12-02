@@ -30,7 +30,86 @@ SpaceSupport = TypeVar("SpaceSupport", bound=SpaceSupportFunction)
 logger = getLogger(__name__)
 
 
-class SpaceTimeDecomposition(ABC, Generic[SpaceSupport, TimeSupport]):
+class BaseDecomposition:
+    """Base class for decompositions."""
+
+    type: str
+    _specs: TensorSpecs
+
+    @cached_property
+    def specs(self) -> TensorSpecs:
+        """Specs."""
+        return self._specs
+
+    @abstractmethod
+    def shapes(self) -> dict[int, torch.Size]:
+        """Coefficients shapes."""
+
+    def numel(self) -> int:
+        """Total number of elements."""
+        return sum(s.numel() for s in self.shapes().values())
+
+    def generate_random_coefs(self) -> DecompositionCoefs:
+        """Generate random coefficient.
+
+        Useful to properly instantiate coefs.
+
+        Returns:
+            DecompositionCoefs: Level -> coefficients.
+                ├── 0: coefficents for level 0.
+                ├── ...
+                └── order-1: coefficient for level order-1
+        """
+        return DecompositionCoefs.from_dict(
+            {
+                k: torch.randn(s, **self._specs)
+                for k, s in self.shapes().items()
+            }
+        )
+
+    def set_coefs(self, coefs: DecompositionCoefs) -> None:
+        """Set coefficients values.
+
+        To ensure consistent coefficients shapes, best is to use
+        self.generate_random_coefs().
+
+        Args:
+            coefs (DecompositionCoefs): Level -> coefficients.
+                ├── 0: coefficents for level 0.
+                ├── ...
+                └── order-1: coefficient for level order-1
+        """
+        self._coefs = coefs
+        self.has_coefs = True
+
+    @abstractmethod
+    def _build_space(
+        self, xx: torch.Tensor, yy: torch.Tensor
+    ) -> dict[int, torch.Tensor]: ...
+    @abstractmethod
+    def get_params(self) -> dict[str, Any]:
+        """Return decomposition params as dict.
+
+        Returns:
+            dict[str, Any]: Decomposition params.
+        """
+
+    @classmethod
+    @abstractmethod
+    def from_params(cls, params: dict[str, Any]) -> Self:
+        """Build class from params dict.
+
+        Args:
+            params (dict[str, Any]): Decomposition params.
+
+        Returns:
+            Self: Instance of class.
+        """
+
+
+class SpaceTimeDecomposition(
+    BaseDecomposition, ABC, Generic[SpaceSupport, TimeSupport]
+):
     """Space-time decomposition."""
 
     has_coefs = False
@@ -82,47 +161,6 @@ class SpaceTimeDecomposition(ABC, Generic[SpaceSupport, TimeSupport]):
         if space_params.keys() != time_params.keys():
             msg = "Mismatching keys between space and time parameters."
             raise ValueError(msg)
-
-    @abstractmethod
-    def shapes(self) -> dict[int, torch.Size]:
-        """Coefficients shapes."""
-
-    def numel(self) -> int:
-        """Total number of elements."""
-        return sum(s.numel() for s in self.shapes().values())
-
-    def generate_random_coefs(self) -> DecompositionCoefs:
-        """Generate random coefficient.
-
-        Useful to properly instantiate coefs.
-
-        Returns:
-            DecompositionCoefs: Level -> coefficients.
-                ├── 0: coefficents for level 0.
-                ├── ...
-                └── order-1: coefficient for level order-1
-        """
-        return DecompositionCoefs.from_dict(
-            {
-                k: torch.randn(s, **self._specs)
-                for k, s in self.shapes().items()
-            }
-        )
-
-    def set_coefs(self, coefs: DecompositionCoefs) -> None:
-        """Set coefficients values.
-
-        To ensure consistent coefficients shapes, best is to use
-        self.generate_random_coefs().
-
-        Args:
-            coefs (DecompositionCoefs): Level -> coefficients.
-                ├── 0: coefficents for level 0.
-                ├── ...
-                └── order-1: coefficient for level order-1
-        """
-        self._coefs = coefs
-        self.has_coefs = True
 
     @abstractmethod
     def generate_time_support(
@@ -324,11 +362,6 @@ class SpaceTimeDecomposition(ABC, Generic[SpaceSupport, TimeSupport]):
 
         return self.generate_time_support(self._time, space_fields)
 
-    @abstractmethod
-    def _build_space(
-        self, xx: torch.Tensor, yy: torch.Tensor
-    ) -> dict[int, torch.Tensor]: ...
-
     def _build_space_dx(
         self, xx: torch.Tensor, yy: torch.Tensor
     ) -> dict[int, torch.Tensor]:
@@ -414,3 +447,80 @@ class SpaceTimeDecomposition(ABC, Generic[SpaceSupport, TimeSupport]):
             Self: Instance of class.
         """
         return cls(space_params=params["space"], time_params=params["time"])
+
+
+class SpaceDecomposition(BaseDecomposition, ABC, Generic[SpaceSupport]):
+    """Space decomposition."""
+
+    has_coefs = False
+
+    type: str
+
+    @cached_property
+    def order(self) -> int:
+        """Decomposition order."""
+        return len(self._space.keys())
+
+    def __init__(
+        self,
+        space_params: dict[int, dict[str, Any]],
+        *,
+        dtype: torch.dtype | None = None,
+        device: torch.device | None = None,
+    ) -> None:
+        """Instantiate the decomposition.
+
+        Args:
+            space_params (dict[int, dict[str, Any]]): Space parameters.
+            dtype (torch.dtype | None, optional): Data type.
+                Defaults to None.
+            device (torch.device | None, optional): Ddevice.
+                Defaults to None.
+        """
+        msg = f"Instantiating {self.__class__.__name__}."
+        logger.info(msg)
+
+        self._specs = defaults.get(dtype=dtype, device=device)
+        self._space = space_params
+
+    @abstractmethod
+    def shapes(self) -> dict[int, torch.Size]:
+        """Coefficients shapes."""
+
+    @abstractmethod
+    def _build_space(
+        self, xx: torch.Tensor, yy: torch.Tensor
+    ) -> dict[int, torch.Tensor]: ...
+
+    def localize(self, xx: torch.Tensor, yy: torch.Tensor) -> torch.Tensor:
+        """Localize wavelets.
+
+        Args:
+            xx (torch.Tensor): X locations.
+            yy (torch.Tensor): Y locations.
+
+        Returns:
+            torch.Tensor: Localized wavelets.
+        """
+        spaces = self._build_space(xx=xx, yy=yy)
+        return sum(s for s in spaces.values())
+
+    def get_params(self) -> dict[str, Any]:
+        """Return decomposition params as dict.
+
+        Returns:
+            dict[str, Any]: Decomposition params.
+        """
+        return {"type": self.type, "space": self._space}
+
+    @classmethod
+    def from_params(cls, params: dict[str, Any]) -> Self:
+        """Build class from params dict.
+
+        Args:
+            params (dict[str, Any]): Decomposition params.
+
+        Returns:
+            Self: Instance of class.
+        """
+        return cls(space_params=params["space"])
