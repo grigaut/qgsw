@@ -16,7 +16,7 @@ from qgsw.models.sv.core import SurfaceVorticity
 class LivePlot:
     """Live plot."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0915
         self,
         model: QGPSIQ | SurfaceVorticity,
         *,
@@ -100,6 +100,9 @@ class LivePlot:
             )
             self._plot = self._plot_qg
         self.close = self._close
+        self.sst_fig.tight_layout()
+        self.state_fig.tight_layout()
+        self.vel_fig.tight_layout()
 
     def _plot_qg(self) -> None:
         model: QGPSIQ = self.model
