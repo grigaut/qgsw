@@ -317,7 +317,7 @@ if __name__ == "__main__":
         msg_reg = (
             f"[Dynamical regularization] {dyn_regs} with ɣ_dyn = {dyn_gammas}"  # noqa: RUF001
             f"\n[Background regularization] {bases_bkg}"
-            f" with ɣ_reg = {bases_gammas}"  # noqa: RUF001
+            f"\nwith ɣ_reg = {bases_gammas}"  # noqa: RUF001
         )
     else:
         msg_reg = "No regularization."
