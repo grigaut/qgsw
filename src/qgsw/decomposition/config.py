@@ -8,7 +8,10 @@ from math import log, sqrt
 
 import torch
 
-from qgsw.decomposition.exp_exp.core import GaussianExpBasis
+from qgsw.decomposition.exp_exp.core import (
+    GaussianExpBasis,
+    GaussianSpaceBasis,
+)
 from qgsw.decomposition.vardyn.core import MIOSTBasis, VDBasis
 from qgsw.decomposition.wavelets.core import WaveletBasis
 
@@ -77,6 +80,12 @@ GAUSSIAN_EXP = {
     "l_t": 288000,  # seconds
 }
 
+GAUSSIAN_SPACE = {
+    "type": GaussianSpaceBasis.type,
+    "order": 0,
+    "spacing": 30000,  # meters
+}
+
 WAVELETS = {
     "type": WaveletBasis.type,
     "n_theta": 7,
@@ -94,4 +103,5 @@ BASIS_CONFIGS = {
     VDBasis.type: BASIS_VD,
     WaveletBasis.type: WAVELETS,
     GaussianExpBasis.type: GAUSSIAN_EXP,
+    GaussianSpaceBasis.type: GAUSSIAN_SPACE,
 }
