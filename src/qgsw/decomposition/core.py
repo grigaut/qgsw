@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 import torch
 
-from qgsw.decomposition.base import SpaceTimeDecomposition
+from qgsw.decomposition.base import SpaceDecomposition, SpaceTimeDecomposition
 from qgsw.decomposition.exp_exp.core import (
     GaussianExpBasis,
     GaussianSpaceBasis,
@@ -35,6 +35,9 @@ BASES: dict[str, type[Basis]] = {
     GaussianExpBasis.type: GaussianExpBasis,
     VDBasis.type: VDBasis,
 }
+SPACE_BASES: dict[str, type[SpaceDecomposition]] = {
+    GaussianSpaceBasis.type: GaussianSpaceBasis,
+}
 
 
 def build_basis_from_params_dict(params: dict[str, Any]) -> Basis:
@@ -47,6 +50,20 @@ def build_basis_from_params_dict(params: dict[str, Any]) -> Basis:
         Basis: Corresponding basis.
     """
     return BASES[params["type"]].from_params(params)
+
+
+def build_space_basis_from_params_dict(
+    params: dict[str, Any],
+) -> SpaceDecomposition:
+    """Build the right basis given params.
+
+    Args:
+        params (dict[str, Any]): Basis parameters (output of Basis.get_params).
+
+    Returns:
+        SpaceDecomposition: Corresponding basis.
+    """
+    return SPACE_BASES[params["type"]].from_params(params)
 
 
 def create_basis(
