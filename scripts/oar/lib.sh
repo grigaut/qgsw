@@ -59,10 +59,12 @@ parse_enatl60_flags() {
     winter=false
     spring=false
     HR=false
+    ICBC=false
     args=()
     for arg in "$@"; do
         case "$arg" in
             --HR)          HR=true ;;
+            --ICBC)        ICBC=true ;;
             --contiguous)  contiguous=true ;;
             --long-optim)  long_optim=true ;;
             --summer)      summer=true ; any_season=true ;;
