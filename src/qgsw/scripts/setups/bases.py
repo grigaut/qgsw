@@ -17,6 +17,7 @@ from qgsw.models.qg.psiq.modified.forced import (
     QGPSIQTot,
 )
 from qgsw.models.sv.core import SurfaceVorticity
+from qgsw.scripts.setups.boundaries import BCBasisNames
 from qgsw.spatial.core.discretization import SpaceDiscretization2D
 
 
@@ -75,6 +76,28 @@ def retrieve_bases_params(
     raise ValueError(msg)
 
 
+def retrieve_icbc_bases_params(
+    basis_ic: OptimBasisParser,
+    basis_bc: OptimBasisParser,
+) -> dict[str, OptimBasisParser]:
+    """Retrieve IC and BC bases.
+
+    Args:
+        basis_ic (OptimBasisParser): Parser for IC.
+        basis_bc (OptimBasisParser): Parser for BC.
+
+    Returns:
+        dict[str, OptimBasisParser]: Bases mapping.
+    """
+    return {
+        "ic": basis_ic,
+        BCBasisNames.TOP.value: basis_bc,
+        BCBasisNames.BOTTOM.value: basis_bc,
+        BCBasisNames.LEFT.value: basis_bc,
+        BCBasisNames.RIGHT.value: basis_bc,
+    }
+
+
 def setup_basis(
     basis_type: dict[str, OptimBasisParser],
     lon_lat: tuple[np.ndarray, np.ndarray] | None,
@@ -84,6 +107,8 @@ def setup_basis(
     exp_cov: float,
     file_aux: Path | None,
     filec_aux: Path | None,
+    *,
+    wide_bc: bool = True,
 ) -> tuple[dict[str, Basis], dict[str, dict[str, torch.Tensor]]]:
     """Setup basis.
 
@@ -96,6 +121,8 @@ def setup_basis(
         exp_cov (float): Exponent for Wavelet and GaussianExp basis covariance.
         file_aux (Path): Path to file
         filec_aux (Path): Path to file
+        wide_bc (bool, optional): Whether wide bc is considered,
+            defaults to True.
 
     Returns:
         tuple[Basis, dict[str, torch.Tensor]]: Basis and corresponding
@@ -110,7 +137,14 @@ def setup_basis(
             basis_config["file_aux"] = file_aux
             basis_config["filec_aux"] = filec_aux
         basis, Q = build_basis_from_config(
-            basis_config, lon_lat, space, dt, n_steps, exp_cov
+            basis_config,
+            lon_lat,
+            space,
+            dt,
+            n_steps,
+            exp_cov,
+            basis_name=k,
+            wide_bc=wide_bc,
         )
         bases[k] = basis
         Qs[k] = Q
