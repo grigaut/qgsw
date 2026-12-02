@@ -4,7 +4,6 @@
 
 import gc
 import sys
-from collections.abc import Callable
 
 import numpy as np
 import torch
@@ -18,8 +17,6 @@ from scipy.ndimage import gaussian_filter
 from qgsw import plots
 from qgsw.cli import parse_output_folder, parse_run_id
 from qgsw.configs.core import Configuration
-from qgsw.decomposition.coefficients import DecompositionCoefs
-from qgsw.decomposition.core import build_basis_from_params_dict
 from qgsw.eNATL60 import seasons
 from qgsw.eNATL60.fields_computations import (
     compute_streamfunction_with_atmospheric_pressure_xy_avg,
@@ -44,30 +41,19 @@ from qgsw.eNATL60.var_keys import (
 from qgsw.filters.gaussian import GaussianFilter2D
 from qgsw.logging.core import getLogger, setup_root_logger
 from qgsw.logging.utils import box, sec2text, step
-from qgsw.models.qg.psiq.core import QGPSIQ
-from qgsw.models.qg.psiq.modified.forced import (
-    QGPSIQForced,
-    QGPSIQForcedSurfML,
-    QGPSIQRGPsi2TransportDR,
-)
-from qgsw.models.sv.core import SurfaceVorticity
 from qgsw.physics.constants import EARTH_ANGULAR_ROTATION, EARTH_RADIUS
 from qgsw.physics.coriolis.beta_plane import BetaPlane
 from qgsw.plots.plt_wrapper import retrieve_imshow_data
-from qgsw.scripts.boundaries import extract_psi_bc, extract_wide_psi_bc
 from qgsw.scripts.eNATL60 import (
     format_ds,
     load_netcdfs,
 )
-from qgsw.scripts.model_interactions import init_model
 from qgsw.scripts.output import (
-    OutputFolder,
     retrieve_output_folder,
 )
-from qgsw.solver.boundary_conditions.base import Boundaries
 from qgsw.spatial.core.discretization import SpaceDiscretization2D
 from qgsw.spatial.core.grid import Grid2D
-from qgsw.specs import defaults, from_tensor
+from qgsw.specs import defaults
 from qgsw.utils.reshaping import crop
 from qgsw.utils.storage import get_path_from_env
 
@@ -86,88 +72,6 @@ n_file_per_cycle = 20
 
 b = 4
 domain_bounds = {"x": slice(2280, 2884.5), "y": slice(1865, 2688.5)}
-
-
-def setup(
-    cycle: int,
-    output: OutputFolder,
-    model: QGPSIQ | SurfaceVorticity,
-    psi0: torch.Tensor,
-    sfs: torch.Tensor,
-    times: list[torch.Tensor],
-    build_pv: Callable[
-        [torch.Tensor, torch.Tensor],
-        tuple[
-            Callable[[torch.Tensor], torch.Tensor],
-            Callable[[Boundaries], Boundaries],
-        ],
-    ],
-) -> bool:
-    """Setup model.
-
-    Args:
-        cycle (int): Cycle.
-        output (OutputFolder): Output.
-        model (QGPSIQ | SurfaceVorticity): Model.
-        psi0 (torch.Tensor): Filtered initial streamfunction.
-        sfs (torch.Tensor): Filtered streamfunctions (boundaries).
-        times (torch.Tensor): Times.
-        build_pv (Callable): PV func.
-
-    Returns:
-        torch.Tensor | None: Wind conversion coefficient if available.
-    """
-    nb_cycles = len(output.optim.load())
-    if cycle >= nb_cycles:
-        return True
-    bases_params = output.basis.load()[cycle]
-    results = output.results.load()[cycle]
-    if model.get_type() == QGPSIQForced.get_type():
-        basis_external = build_basis_from_params_dict(bases_params["external"])
-        coefs = DecompositionCoefs.from_dict(results["external"])
-        basis_external.set_coefs(coefs)
-        model.basis_external = basis_external
-    elif model.get_type() == QGPSIQRGPsi2TransportDR.get_type():
-        try:
-            alpha = results["alpha"]
-        except KeyError:
-            alpha = torch.tensor(0, **from_tensor(model.A))
-        model.alpha = alpha
-        basis_dynamical = build_basis_from_params_dict(
-            bases_params["dynamical"]
-        )
-        coefs = DecompositionCoefs.from_dict(results["dynamical"])
-        basis_dynamical.set_coefs(coefs)
-        model.basis_dynamical = basis_dynamical
-    elif model.get_type() == QGPSIQForcedSurfML.get_type():
-        try:
-            alpha = results["alpha"]
-        except KeyError:
-            alpha = torch.tensor(0, **from_tensor(model.A))
-        model.alpha = alpha
-        basis_dynamical = build_basis_from_params_dict(
-            bases_params["dynamical"]
-        )
-        coefs = DecompositionCoefs.from_dict(results["dynamical"])
-        basis_dynamical.set_coefs(coefs)
-        model.basis_dynamical = basis_dynamical
-        basis_external = build_basis_from_params_dict(bases_params["external"])
-        coefs = DecompositionCoefs.from_dict(results["external"])
-        basis_external.set_coefs(coefs)
-        model.basis_external = basis_external
-    elif model.get_type() == SurfaceVorticity.get_type():
-        basis_psi_a = build_basis_from_params_dict(bases_params["psi"])
-        coefs = DecompositionCoefs.from_dict(results["psi"])
-        basis_psi_a.set_coefs(coefs)
-        model.basis_psi_a = basis_psi_a
-        basis_chi_a = build_basis_from_params_dict(bases_params["chi"])
-        coefs = DecompositionCoefs.from_dict(results["chi"])
-        basis_chi_a.set_coefs(coefs)
-        model.basis_chi_a = basis_chi_a
-    psi_bcs = [extract_psi_bc(psi, b) for psi in sfs]
-    psi_bcs_w = [extract_wide_psi_bc(psi, b, clone=True) for psi in sfs]
-    init_model(model, psi0, psi_bcs, psi_bcs_w, build_pv, times, b)
-    return False
 
 
 if __name__ == "__main__":
