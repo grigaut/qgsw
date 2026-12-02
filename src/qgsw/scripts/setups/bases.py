@@ -6,6 +6,7 @@ import numpy as np
 import torch
 
 from qgsw.cli import OptimBasisParser
+from qgsw.decomposition.base import SpaceDecomposition
 from qgsw.decomposition.config import BASIS_CONFIGS
 from qgsw.decomposition.core import Basis, build_basis_from_config
 from qgsw.decomposition.vardyn.core import MIOSTBasis, VDBasis
@@ -109,7 +110,9 @@ def setup_basis(
     filec_aux: Path | None,
     *,
     wide_bc: bool = True,
-) -> tuple[dict[str, Basis], dict[str, dict[str, torch.Tensor]]]:
+) -> tuple[
+    dict[str, Basis | SpaceDecomposition], dict[str, dict[str, torch.Tensor]]
+]:
     """Setup basis.
 
     Args:
@@ -125,7 +128,10 @@ def setup_basis(
             defaults to True.
 
     Returns:
-        tuple[Basis, dict[str, torch.Tensor]]: Basis and corresponding
+        tuple[
+            dict[str, Basis | SpaceDecomposition],
+            dict[str, dict[str, torch.Tensor]]
+        ]: Basis and corresponding
         covariances.
     """
     bases = {}
