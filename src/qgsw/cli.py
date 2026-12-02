@@ -95,7 +95,6 @@ class ScriptsArgsParser:
     has_dry_run = False
     has_live_plot = False
     has_optimizer = False
-    has_ic_correction = False
 
     @property
     def config(self) -> Path:
@@ -357,15 +356,6 @@ class ScriptsArgsParser:
             "Optimizer not tracked.",
         )
         return self.namespace.optimizer
-
-    @property
-    def ic_correction(self) -> bool:
-        """Optmizer name."""
-        self._check_attr(
-            self.has_ic_correction,
-            "IC optimization not tracked.",
-        )
-        return self.namespace.ic_correction
 
     def __init__(self) -> None:
         """Instantiate parser."""
@@ -803,16 +793,6 @@ class ScriptsArgsParser:
             help="Optimizer.",
         )
         self.has_optimizer = True
-
-    def add_ic_correction(self) -> None:
-        """IC correction."""
-        self._check_unretrieved()
-        self.parser.add_argument(
-            "--ic-correction",
-            action="store_true",
-            help="To optimize initial conditions.",
-        )
-        self.has_ic_correction = True
 
     def add_live_plot(self) -> None:
         """Live plot."""
