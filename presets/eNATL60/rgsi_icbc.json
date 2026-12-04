@@ -1,6 +1,6 @@
 {
     "model_type":"RGSI",
-    "prefix": "eNATL60",
+    "prefix": "eNATL60-ICBC",
     "cycles": 4,
     "separation":0,
 
@@ -28,7 +28,7 @@
     "basis_bc_gamma":1e2,
 
     "basis_ic": "gaussian-space",
-    "basis_ic_lr":1e5,
+    "basis_ic_lr":1e6,
     "basis_ic_bkg_reg":true,
     "basis_ic_no_optim":false,
     "basis_ic_gamma":1e2,
