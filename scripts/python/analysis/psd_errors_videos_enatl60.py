@@ -50,6 +50,7 @@ from qgsw.eNATL60.wind import compute_windstress
 from qgsw.filters.gaussian import GaussianFilter2D
 from qgsw.logging.core import getLogger, setup_root_logger
 from qgsw.logging.utils import box, sec2text, step
+from qgsw.metrics.spectral import compute_effective_resolution
 from qgsw.models.qg.psiq.core import QGPSIQ
 from qgsw.models.qg.psiq.modified.forced import (
     QGPSIQForced,
@@ -793,29 +794,26 @@ if __name__ == "__main__":
         )
         vort.cbar.set_label("Unit of f₀")
 
+        psd_pwvl = 2 * torch.pi / psd_p.kr / 1000
+        psd_vwvl = 2 * torch.pi / psd_v.kr / 1000
+
+        psi_effres, psi_effres_psds = compute_effective_resolution(
+            psi_psd_errs, psd_pwvl, return_psd_err_values=True
+        )
+        vort_effres, vort_effres_psds = compute_effective_resolution(
+            vort_psd_errs, psd_vwvl, return_psd_err_values=True
+        )
+
         psi_psd_line = psi_psd_err.semilogx(
-            2 * torch.pi / psd_p.kr.cpu().numpy() / 1000,
+            psd_pwvl.cpu().numpy(),
             psi_psd_errs[0].cpu().numpy(),
             color="black",
         )[0]
         vort_psd_line = vort_psd_err.semilogx(
-            2 * torch.pi / psd_v.kr.cpu().numpy() / 1000,
+            psd_vwvl.cpu().numpy(),
             vort_psd_errs[0].cpu().numpy(),
             color="black",
         )[0]
-
-        ticks = [25, 50, 100, 250, 500]
-        psi_psd_err.set_xticks(ticks, minor=False)
-        psi_psd_err.set_xticklabels([str(t) for t in ticks])
-        psi_psd_err.xaxis.set_minor_formatter(plt.NullFormatter())
-        psi_psd_err.grid(axis="x")
-        psi_psd_err.xaxis.set_label_text("Wavelength [km]")
-
-        vort_psd_err.set_xticks(ticks, minor=False)
-        vort_psd_err.set_xticklabels([str(t) for t in ticks])
-        vort_psd_err.xaxis.set_minor_formatter(plt.NullFormatter())
-        vort_psd_err.grid(axis="x")
-        vort_psd_err.xaxis.set_label_text("Wavelength [km]")
 
         times = torch.arange(len(psis), **specs) * data_dt
 
@@ -829,6 +827,115 @@ if __name__ == "__main__":
             psi_diff,
             y=0.975,
         )
+
+        psi_psd_err.hlines(
+            0.5,
+            psd_pwvl.min().item(),
+            psd_pwvl.max().item(),
+            color="red",
+            alpha=0.75,
+            zorder=0,
+        )
+        psi_effres_lines = psi_psd_err.vlines(
+            psi_effres[0].item(),
+            0,
+            psi_effres_psds[0].item(),
+            color="red",
+            alpha=0.75,
+            zorder=0,
+        )
+        vort_psd_err.hlines(
+            0.5,
+            psd_vwvl.min().item(),
+            psd_vwvl.max().item(),
+            color="red",
+            alpha=0.75,
+            zorder=0,
+        )
+        vort_effres_lines = vort_psd_err.vlines(
+            vort_effres[0].item(),
+            0,
+            vort_effres_psds[0].item(),
+            color="red",
+            alpha=0.75,
+            zorder=0,
+        )
+
+        ticks = [10, 25, 50, 100, 250, 500]
+        labels = [f"{v:.0f}" for v in ticks]
+        pticks = [
+            t
+            for t in ticks
+            if t >= psd_pwvl.min().item() and t <= psd_pwvl.max().item()
+        ]
+        psi_psd_err.set_xticks(pticks, minor=False)
+        psi_psd_err.set_xticklabels([str(t) for t in pticks])
+        psi_psd_err.set_xticks([], minor=True)
+        psi_psd_err.tick_params(
+            axis="x", which="minor", length=0, labelbottom=False
+        )
+        psi_psd_err.tick_params(
+            axis="x", which="major", bottom=True, top=False, length=4
+        )
+        psi_psd_err.grid(axis="x")
+        psi_psd_err.xaxis.set_label_text("Wavelength [km]")
+
+        vticks = [
+            t
+            for t in ticks
+            if t >= psd_vwvl.min().item() and t <= psd_vwvl.max().item()
+        ]
+        vort_psd_err.set_xticks(vticks, minor=False)
+        vort_psd_err.set_xticklabels([str(t) for t in vticks])
+        vort_psd_err.set_xticks([], minor=True)
+        vort_psd_err.tick_params(
+            axis="x", which="minor", length=0, labelbottom=False
+        )
+        vort_psd_err.tick_params(
+            axis="x", which="major", bottom=True, top=False, length=4
+        )
+        vort_psd_err.grid(axis="x")
+        vort_psd_err.xaxis.set_label_text("Wavelength [km]")
+
+        psi_ax_dyn = psi_psd_err.twiny()
+        psi_ax_dyn.set_xscale(psi_psd_err.get_xscale())
+        psi_ax_dyn.set_xlim(psi_psd_err.get_xlim())
+
+        psi_ax_dyn.xaxis.set_ticks_position("bottom")
+        psi_ax_dyn.xaxis.set_label_position("bottom")
+        psi_ax_dyn.set_xticks([], minor=True)
+        psi_ax_dyn.tick_params(
+            axis="x", which="minor", length=0, labelbottom=False
+        )
+        psi_ax_dyn.tick_params(
+            axis="x", which="major", bottom=True, top=False, length=4
+        )
+
+        psi_ax_dyn.spines["top"].set_visible(False)
+        psi_ax_dyn.spines["left"].set_visible(False)
+        psi_ax_dyn.spines["right"].set_visible(False)
+        psi_ax_dyn.spines["bottom"].set_position(("outward", 5))
+        psi_ax_dyn.spines["bottom"].set_visible(False)
+
+        vort_ax_dyn = vort_psd_err.twiny()
+        vort_ax_dyn.set_xscale(vort_psd_err.get_xscale())
+        vort_ax_dyn.set_xlim(vort_psd_err.get_xlim())
+
+        vort_ax_dyn.xaxis.set_ticks_position("bottom")
+        vort_ax_dyn.xaxis.set_label_position("bottom")
+        vort_ax_dyn.set_xticks([], minor=True)
+        vort_ax_dyn.tick_params(
+            axis="x", which="minor", length=0, labelbottom=False
+        )
+        vort_ax_dyn.tick_params(
+            axis="x", which="major", bottom=True, top=False, length=4
+        )
+
+        vort_ax_dyn.spines["top"].set_visible(False)
+        vort_ax_dyn.spines["left"].set_visible(False)
+        vort_ax_dyn.spines["right"].set_visible(False)
+        vort_ax_dyn.spines["bottom"].set_position(("outward", 5))
+        vort_ax_dyn.spines["bottom"].set_visible(False)
 
         plt.tight_layout()
 
@@ -850,6 +957,25 @@ if __name__ == "__main__":
             vort_im_rec.set_array(retrieve_imshow_data(vorts[frame]))
             vort_psd_line.set_ydata(vort_psd_errs[frame].cpu().numpy())
 
+            psi_segments = psi_effres_lines.get_segments()[0]
+            psi_x05 = psi_effres[frame].item()
+            psi_segments[0, 0] = psi_x05
+            psi_segments[1, 0] = psi_x05
+            psi_segments[1, 1] = psi_effres_psds[frame].item()
+            psi_effres_lines.set_segments([psi_segments])
+            vort_segments = vort_effres_lines.get_segments()[0]
+            vort_x05 = vort_effres[frame].item()
+            vort_segments[0, 0] = vort_x05
+            vort_segments[1, 0] = vort_x05
+            vort_segments[1, 1] = vort_effres_psds[frame].item()
+            vort_effres_lines.set_segments([vort_segments])
+
+            psi_ax_dyn.set_xticks([psi_x05])
+            psi_ax_dyn.set_xticklabels([f"{psi_x05:.0f}"], fontweight="bold")
+
+            vort_ax_dyn.set_xticks([vort_x05])
+            vort_ax_dyn.set_xticklabels([f"{vort_x05:.0f}"], fontweight="bold")
+
             return (
                 suptitle,
                 psi_im_ref,
@@ -860,6 +986,8 @@ if __name__ == "__main__":
                 vort_im_diff,
                 vort_im_rec,
                 vort_psd_line,
+                psi_effres_lines,
+                vort_effres_lines,
             )
 
         videos = output.folder / "videos"

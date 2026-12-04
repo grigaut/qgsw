@@ -432,3 +432,50 @@ class MagnitudeSquaredCoherence:
         )
 
         return torch.abs(csd_f1f2) ** 2 / (psd_f1 * psd_f2)
+
+
+def compute_effective_resolution(
+    psd_errors: torch.Tensor,
+    wavelengths: torch.Tensor,
+    threshold: float = 0.5,
+    *,
+    return_psd_err_values: bool = False,
+) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
+    """Compute effective resolutions.
+
+    Args:
+        psd_errors (torch.Tensor): Power spectral density error.
+        wavelengths (torch.Tensor): Wavelength (metric, in m or km).
+        threshold (float, optional): Threshold. Defaults to 0.5.
+        return_psd_err_values (bool, optional): Whether to return psd values.
+            Defaults to False.
+
+    Returns:
+        torch.Tensor: Effective resolutions.
+    """
+    wavelengths, sort_idx = wavelengths.sort()
+    psd_errors = psd_errors[..., sort_idx]
+
+    above = psd_errors >= threshold
+    flip = above[..., :-1] != above[..., 1:]
+
+    k_len = wavelengths.shape[0]
+    arange_k = torch.arange(k_len - 1, device=psd_errors.device)
+
+    last_flip = torch.where(flip, arange_k, -1).max(dim=-1).values
+    has_flip = last_flip >= 0
+
+    indices = (last_flip + 1).clamp(max=k_len - 1)
+
+    all_above = above.all(dim=-1)
+    indices = torch.where(
+        has_flip,
+        indices,
+        torch.where(all_above, k_len - 1, 0),
+    )
+
+    eff_res = wavelengths[indices]
+    if return_psd_err_values:
+        eff_psd = psd_errors.gather(-1, indices.unsqueeze(-1)).squeeze(-1)
+        return eff_res, eff_psd
+    return eff_res
