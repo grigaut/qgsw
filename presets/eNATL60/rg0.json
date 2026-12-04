@@ -11,5 +11,13 @@
     "sigma_bc":14,
     "sigma_ic":14,
 
+    "basis_bc": "gaussian-exps",
+    "basis_bc_lr":1e5,
+    "basis_bc_no_optim":true,
+
+    "basis_ic": "gaussian-space",
+    "basis_ic_lr":1e5,
+    "basis_ic_no_optim":true,
+
     "no_wind":true
 }
