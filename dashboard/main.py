@@ -213,6 +213,30 @@ if folder is not None:
                 "With optim",
                 f":{'green' if with_optim else 'red'}[{with_optim}]",
             )
+    bases_names = ["bc", "ic"]
+
+    if all(f"basis_{name}" in params for name in bases_names):
+        tabs = st.columns(len(bases_names), border=True)
+        for name, tab in zip(bases_names, tabs):
+            with tab:
+                basis = (
+                    params[f"basis_{name}"],
+                    params[f"basis_{name}_lr"],
+                    params[f"basis_{name}_bkg_reg"],
+                    params[f"basis_{name}_no_optim"],
+                )
+                st.header(f"Basis '{name}'")
+                st.metric("Basis type", basis[0])
+                st.metric("Learning rate", basis[1])
+                st.metric(
+                    "Background reg",
+                    f":{'green' if basis[2] else 'red'}[{basis[2]}]",
+                )
+                with_optim = not basis[3]
+                st.metric(
+                    "With optim",
+                    f":{'green' if with_optim else 'red'}[{with_optim}]",
+                )
 
     reg_names = ["qg", "div"]
 
