@@ -356,6 +356,8 @@ if __name__ == "__main__":
         | basis_ext.namespace.__dict__
         | basis_psi.namespace.__dict__
         | basis_chi.namespace.__dict__
+        | basis_bc.namespace.__dict__
+        | basis_ic.namespace.__dict__
     )
     logger.info(
         box(
