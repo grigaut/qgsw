@@ -861,15 +861,14 @@ if __name__ == "__main__":
             zorder=0,
         )
 
-        ticks = [10, 25, 50, 100, 250, 500]
-        labels = [f"{v:.0f}" for v in ticks]
+        ticks = [25, 50, 100, 250, 500]
         pticks = [
             t
             for t in ticks
-            if t >= psd_pwvl.min().item() and t <= psd_pwvl.max().item()
+            if (t >= psd_pwvl.min().item()) and (t <= psd_pwvl.max().item())
         ]
         psi_psd_err.set_xticks(pticks, minor=False)
-        psi_psd_err.set_xticklabels([str(t) for t in pticks])
+        psi_psd_err.set_xticklabels([f"{v:.0f}" for v in pticks])
         psi_psd_err.set_xticks([], minor=True)
         psi_psd_err.tick_params(
             axis="x", which="minor", length=0, labelbottom=False
@@ -883,10 +882,10 @@ if __name__ == "__main__":
         vticks = [
             t
             for t in ticks
-            if t >= psd_vwvl.min().item() and t <= psd_vwvl.max().item()
+            if (t >= psd_vwvl.min().item()) and (t <= psd_vwvl.max().item())
         ]
         vort_psd_err.set_xticks(vticks, minor=False)
-        vort_psd_err.set_xticklabels([str(t) for t in vticks])
+        vort_psd_err.set_xticklabels([f"{v:.0f}" for v in vticks])
         vort_psd_err.set_xticks([], minor=True)
         vort_psd_err.tick_params(
             axis="x", which="minor", length=0, labelbottom=False

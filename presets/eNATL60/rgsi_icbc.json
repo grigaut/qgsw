@@ -22,7 +22,7 @@
     "basis_dyn_no_optim":false,
 
     "basis_bc": "gaussian-exps",
-    "basis_bc_lr":1e5,
+    "basis_bc_lr":1e4,
     "basis_bc_bkg_reg":true,
     "basis_bc_no_optim":false,
     "basis_bc_gamma":1e2,
