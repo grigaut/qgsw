@@ -937,6 +937,8 @@ if __name__ == "__main__":
         vort_ax_dyn.spines["bottom"].set_visible(False)
 
         plt.tight_layout()
+        psi_ax_dyn.set_xlim(*psi_psd_err.get_xlim())
+        vort_ax_dyn.set_xlim(*vort_psd_err.get_xlim())
 
         def update(frame: int) -> tuple[Any]:
             """Update function."""

@@ -146,8 +146,8 @@ def setup(
         basis_external.set_coefs(coefs)
 
         fields = {
-            "dynamical": basis_dynamical.localize(space.psi.xy),
-            "external": basis_external.localize(space.psi.xy),
+            "dynamical": basis_dynamical.localize(*space.psi.xy),
+            "external": basis_external.localize(*space.psi.xy),
         }
     elif model_type == SurfaceVorticity.get_type():
         basis_psi_a = build_basis_from_params_dict(bases_params["psi"])
@@ -158,8 +158,8 @@ def setup(
         basis_chi_a.set_coefs(coefs)
 
         fields = {
-            "psi_a": basis_psi_a.localize(space.q.xy),
-            "chi_a": basis_chi_a.localize(space.widen(1, 1).q.xy),
+            "psi_a": basis_psi_a.localize(*space.q.xy),
+            "chi_a": basis_chi_a.localize(*space.widen(1, 1).q.xy),
         }
 
     if model_type == "RG0":
