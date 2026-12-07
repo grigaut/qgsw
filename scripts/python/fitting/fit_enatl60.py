@@ -136,6 +136,7 @@ if __name__ == "__main__":
     args.add_regs(1, 1)
     args.add_season(default="summer")
     args.add_sigma_icbc(16, 16)
+    args.add_sparse_obs()
     args.set_presets(presets)
     args.retrieve()
 
@@ -280,21 +281,31 @@ if __name__ == "__main__":
     ## Observations
 
     if with_obs_track:
-        obs_mask = SatelliteTrackMask(
-            space_interior.psi.xy.x,
-            space_interior.psi.xy.y,
-            track_width=100000,
-            track_interval=600000,
-            theta=torch.pi / 12,
-            full_coverage_time=20 * 3600 * 24,
-        )
+        if args.sparse_obs:
+            obs_mask = SatelliteTrackMask(
+                space_interior.psi.xy.x,
+                space_interior.psi.xy.y,
+                track_width=50000,
+                track_interval=600000,
+                theta=torch.pi / 12,
+                full_coverage_time=16 * 20 * 3600 * 24,
+            )
+        else:
+            obs_mask = SatelliteTrackMask(
+                space_interior.psi.xy.x,
+                space_interior.psi.xy.y,
+                track_width=100000,
+                track_interval=600000,
+                theta=torch.pi / 12,
+                full_coverage_time=20 * 3600 * 24,
+            )
         if args.comparison != 1:
             msg = (
                 "Using Satellite track, comparison interval "
                 "inferred from tracks trajectory."
             )
             logger.warning(box(msg, style="="))
-        n_obs = obs_mask.compute_obs_nb(n_steps_per_cyle, dt)
+        n_obs = obs_mask.compute_obs_nb(data_n_steps, data_dt)
         msg_obs = (
             "Surface observed along satellite tracks,"
             f" {n_obs} pixels observed."

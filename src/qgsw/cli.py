@@ -95,6 +95,7 @@ class ScriptsArgsParser:
     has_dry_run = False
     has_live_plot = False
     has_optimizer = False
+    has_sparse_obs = False
 
     @property
     def config(self) -> Path:
@@ -356,6 +357,15 @@ class ScriptsArgsParser:
             "Optimizer not tracked.",
         )
         return self.namespace.optimizer
+
+    @property
+    def sparse_obs(self) -> OptimizerName:
+        """Sparse observations."""
+        self._check_attr(
+            self.has_sparse_obs,
+            "Sparse obs not tracked.",
+        )
+        return self.namespace.sparse_obs
 
     def __init__(self) -> None:
         """Instantiate parser."""
@@ -793,6 +803,16 @@ class ScriptsArgsParser:
             help="Optimizer.",
         )
         self.has_optimizer = True
+
+    def add_sparse_obs(self) -> None:
+        """Sparse obs."""
+        self._check_unretrieved()
+        self.parser.add_argument(
+            "--sparse-obs",
+            action="store_true",
+            help="To use psarse observations.",
+        )
+        self.has_sparse_obs = True
 
     def add_live_plot(self) -> None:
         """Live plot."""
