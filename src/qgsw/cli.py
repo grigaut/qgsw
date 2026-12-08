@@ -88,10 +88,6 @@ class ScriptsArgsParser:
     has_sigma_bc = False
     has_model_type = False
     has_perturbed_params = False
-    has_dyn_reg_qg = False
-    has_dyn_reg_div = False
-    has_gamma_dyn_qg = False
-    has_gamma_dyn_div = False
     has_dry_run = False
     has_live_plot = False
     has_optimizer = False
@@ -294,42 +290,6 @@ class ScriptsArgsParser:
             "perturbed_params not tracked.",
         )
         return self.namespace.perturbed_params
-
-    @property
-    def dyn_reg_qg(self) -> bool:
-        """QG dynamical regularization."""
-        self._check_attr(
-            self.has_dyn_reg_qg,
-            "dyn_reg_qg not tracked.",
-        )
-        return self.namespace.dyn_reg_qg
-
-    @property
-    def dyn_reg_div(self) -> bool:
-        """Divergence dynamical regularization."""
-        self._check_attr(
-            self.has_dyn_reg_div,
-            "dyn_reg_div not tracked.",
-        )
-        return self.namespace.dyn_reg_div
-
-    @property
-    def gamma_dyn_qg(self) -> float:
-        """Divergence dynamical regularization coef."""
-        self._check_attr(
-            self.has_gamma_dyn_qg,
-            "gamma_dyn_qg not tracked.",
-        )
-        return self.namespace.gamma_dyn_qg
-
-    @property
-    def gamma_dyn_div(self) -> float:
-        """Divergence dynamical regularization coef."""
-        self._check_attr(
-            self.has_gamma_dyn_div,
-            "gamma_dyn_div not tracked.",
-        )
-        return self.namespace.gamma_dyn_div
 
     @property
     def dry_run(self) -> bool:
@@ -722,68 +682,6 @@ class ScriptsArgsParser:
         )
         self.has_perturbed_params = True
 
-    def add_dyn_reg_qg(self) -> None:
-        """Dynamical regularization QG."""
-        self._check_unretrieved()
-        self.parser.add_argument(
-            "--dyn-reg-qg",
-            action="store_true",
-            help="Whether to use QG dynmical regularization.",
-        )
-        self.has_dyn_reg_qg = True
-
-    def add_gamma_reg_dyn_qg(self, default: float = 1) -> None:
-        """Dynamical regularization coef.
-
-        Args:
-            parser (argparse.ArgumentParser): Arguments parser.
-            default (float, optional): Default value. Defaults to 1.
-        """
-        self._check_unretrieved()
-        self.parser.add_argument(
-            "--gamma-dyn-qg",
-            type=float,
-            default=default,
-            help="Gamma reg dyn qg value.",
-        )
-        self.has_gamma_dyn_qg = True
-
-    def add_dyn_reg_div(self) -> None:
-        """Dynamical regularization div."""
-        self._check_unretrieved()
-        self.parser.add_argument(
-            "--dyn-reg-div",
-            action="store_true",
-            help="Whether to use div dynmical regularization.",
-        )
-        self.has_dyn_reg_div = True
-
-    def add_gamma_reg_dyn_div(self, default: float = 1) -> None:
-        """Dynamical regularization coef.
-
-        Args:
-            parser (argparse.ArgumentParser): Arguments parser.
-            default (float, optional): Default value. Defaults to 1.
-        """
-        self._check_unretrieved()
-        self.parser.add_argument(
-            "--gamma-dyn-div",
-            type=float,
-            default=default,
-            help="Gamma reg dyn div value.",
-        )
-        self.has_gamma_dyn_div = True
-
-    def add_regs(
-        self, dyn_qg_default: float = 1, dyn_div_default: float = 1
-    ) -> None:
-        """Add regularizations."""
-        self.add_no_reg()
-        self.add_dyn_reg_qg()
-        self.add_gamma_reg_dyn_qg(dyn_qg_default)
-        self.add_dyn_reg_div()
-        self.add_gamma_reg_dyn_div(dyn_div_default)
-
     def add_dry_run(self) -> None:
         """Dry run."""
         self._check_unretrieved()
@@ -933,6 +831,19 @@ class OptimParamParser:
         self.parser.set_defaults(**filtered_presets)
 
 
+def str_to_bool(value: str | bool) -> bool:  # noqa: FBT001
+    """Convert string to bool."""
+    if isinstance(value, bool):
+        return value
+    val = value.strip().lower()
+    if val == "true":
+        return True
+    if val == "false":
+        return False
+    msg = f"Valeur booléenne invalide : {value!r} (attendu: true/false)"
+    raise argparse.ArgumentTypeError(msg)
+
+
 class OptimBasisParser(OptimParamParser):
     """Optim basis CLI parser."""
 
@@ -968,7 +879,8 @@ class OptimBasisParser(OptimParamParser):
         ### Basis background regularization
         self.parser.add_argument(
             f"--{self.name_kc}-bkg-reg",
-            action="store_true",
+            type=str_to_bool,
+            default="false",
             help=f"Whether to use background regularization for {name}.",
         )
         ### Basis gamma for background
@@ -977,3 +889,70 @@ class OptimBasisParser(OptimParamParser):
             type=float,
             help=f"Background gamma for {name}.",
         )
+
+
+class DynamicalRegularizationParser:
+    """Dynamical regularization CLI parser."""
+
+    retrieved = False
+
+    @property
+    def gamma(self) -> float:
+        """Learning rate."""
+        gamma = getattr(self.namespace, f"{self.name_sc}_gamma")
+        if gamma is None:
+            return 1 if self.reg else None
+        return gamma
+
+    @property
+    def reg(self) -> bool:
+        """Whether to reg the basis coefficients or not."""
+        return getattr(self.namespace, f"{self.name_sc}_reg")
+
+    @reg.setter
+    def reg(self, value: bool) -> bool:
+        setattr(self.namespace, f"{self.name_sc}_reg", not value)
+
+    def __repr__(self) -> str:
+        """String representation."""
+        return self.namespace.__repr__()
+
+    def __init__(self, name: str) -> None:
+        """Instantiate parser."""
+        self.name_kc = name.replace("_", "-")
+        self.name_sc = name.replace("-", "_")
+        self.parser = argparse.ArgumentParser(
+            description="Retrieve basis arguments.",
+        )
+        self.namespace = argparse.Namespace()
+        ## Learning rate
+        self.parser.add_argument(
+            f"--{self.name_kc}-gamma",
+            type=float,
+            help=f"Gamma for {name}.",
+        )
+        ### Whether to optim
+        self.parser.add_argument(
+            f"--{self.name_kc}-reg",
+            type=str_to_bool,
+            default="false",
+            help="Whether to use this regularization.",
+        )
+
+    def retrieve(self) -> None:
+        """Retrieve arguments."""
+        self.parser.parse_known_args(namespace=self.namespace)
+
+    def set_presets(self, presets: dict | None = None) -> None:
+        """Set presets."""
+        if not presets:
+            return
+        tracked_dests = {
+            action.dest
+            for action in self.parser._actions  # noqa: SLF001
+            if action.dest
+        }
+        filtered_presets = {
+            k: v for k, v in presets.items() if k in tracked_dests
+        }
+        self.parser.set_defaults(**filtered_presets)

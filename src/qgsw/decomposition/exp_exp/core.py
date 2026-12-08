@@ -124,7 +124,7 @@ class GaussianExpBasis(
         fields = {}
 
         for lvl, c in self._coefs.items():
-            e = self.retrieve_space_support(lvl, xx, yy)
+            e = retrieve_space_support(xx, yy, self._space[lvl], **self.specs)
             fields[lvl] = torch.einsum("tc,cxy->txy", c, e.dx)
         return fields
 
@@ -134,7 +134,7 @@ class GaussianExpBasis(
         fields = {}
 
         for lvl, c in self._coefs.items():
-            e = self.retrieve_space_support(lvl, xx, yy)
+            e = retrieve_space_support(xx, yy, self._space[lvl], **self.specs)
             fields[lvl] = torch.einsum("tc,cxy->txy", c, e.dy)
         return fields
 
@@ -144,7 +144,7 @@ class GaussianExpBasis(
         fields = {}
 
         for lvl, c in self._coefs.items():
-            e = self.retrieve_space_support(lvl, xx, yy)
+            e = retrieve_space_support(xx, yy, self._space[lvl], **self.specs)
             fields[lvl] = torch.einsum("tc,cxy->txy", c, e.dx2)
         return fields
 
@@ -154,7 +154,7 @@ class GaussianExpBasis(
         fields = {}
 
         for lvl, c in self._coefs.items():
-            e = self.retrieve_space_support(lvl, xx, yy)
+            e = retrieve_space_support(xx, yy, self._space[lvl], **self.specs)
             fields[lvl] = torch.einsum("tc,cxy->txy", c, e.dy2)
         return fields
 
@@ -164,7 +164,7 @@ class GaussianExpBasis(
         fields = {}
 
         for lvl, c in self._coefs.items():
-            e = self.retrieve_space_support(lvl, xx, yy)
+            e = retrieve_space_support(xx, yy, self._space[lvl], **self.specs)
             fields[lvl] = torch.einsum("tc,cxy->txy", c, e.dx3)
         return fields
 
@@ -174,7 +174,7 @@ class GaussianExpBasis(
         fields = {}
 
         for lvl, c in self._coefs.items():
-            e = self.retrieve_space_support(lvl, xx, yy)
+            e = retrieve_space_support(xx, yy, self._space[lvl], **self.specs)
             fields[lvl] = torch.einsum("tc,cxy->txy", c, e.dy3)
         return fields
 
@@ -184,7 +184,7 @@ class GaussianExpBasis(
         fields = {}
 
         for lvl, c in self._coefs.items():
-            e = self.retrieve_space_support(lvl, xx, yy)
+            e = retrieve_space_support(xx, yy, self._space[lvl], **self.specs)
             fields[lvl] = torch.einsum("tc,cxy->txy", c, e.dydx2)
         return fields
 
@@ -194,7 +194,7 @@ class GaussianExpBasis(
         fields = {}
 
         for lvl, c in self._coefs.items():
-            e = self.retrieve_space_support(lvl, xx, yy)
+            e = retrieve_space_support(xx, yy, self._space[lvl], **self.specs)
             fields[lvl] = torch.einsum("tc,cxy->txy", c, e.dxdy2)
         return fields
 

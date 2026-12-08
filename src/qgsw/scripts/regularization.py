@@ -242,3 +242,41 @@ def compute_div_dynamical_regularization_func(
         )
 
     return compute_reg
+
+
+def compute_lap_dynamical_regularization_func(
+    dynamical: SpaceTimeDecomposition[
+        SpaceSupportFunction, TimeSupportFunction
+    ],
+    space: SpaceDiscretization2D,
+    *,
+    wide: bool = False,
+    scale: float = 1,
+) -> Callable[[torch.Tensor, torch.Tensor], torch.Tensor]:
+    """Build divergence regularization term.
+
+    Args:
+        dynamical (SpaceTimeDecomposition[ SpaceSupportFunction, TimeSupportFunction ]): Dynamical forcing basis.
+        space (SpaceDiscretization2D): Space.
+        wide (bool, optional): Whether a stencil is used. Defaults to False.
+        scale (float, optional): Scaling. Defaults to 1.
+
+    Returns:
+        Callable[[torch.Tensor, torch.Tensor], torch.Tensor]: _description_
+    """  # noqa: E501
+    f_dyn = dynamical.localize_laplacian(
+        *space.widen(1 + 2 * wide, 1 + 2 * wide).psi.xy
+    )
+
+    def compute_reg(time: torch.Tensor) -> torch.Tensor:
+        """Compute divergence regularization term.
+
+        Args:
+            time (torch.Tensor): Time.
+
+        Returns:
+            torch.Tensor: LHS of surface divergence equation.
+        """
+        return (f_dyn(time) / scale).square().sum()
+
+    return compute_reg

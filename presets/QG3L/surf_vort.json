@@ -16,8 +16,8 @@
     "basis_chi_lr":1e6,
     "basis_chi_bkg_reg":false,
 
-    "dyn_reg_div":true,
-    "gamma_dyn_div":1e2,
+    "dyn_div_reg":true,
+    "dyn_div_gamma":1e2,
 
     "no_alpha":false,
     "alpha_lr":1e-2,
