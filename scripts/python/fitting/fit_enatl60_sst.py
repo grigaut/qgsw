@@ -165,8 +165,8 @@ if __name__ == "__main__":
     )
 
     dyn_regs = {}
-    dyn_regs["qg"] = args.dyn_reg_qg and (not args.no_reg)
-    dyn_regs["div"] = args.dyn_reg_div and (not args.no_reg)
+    dyn_regs["qg"] = args.dyn_qg and (not args.no_reg)
+    dyn_regs["div"] = args.dyn_div and (not args.no_reg)
     dyn_gammas = {"qg": args.gamma_dyn_qg, "div": args.gamma_dyn_div}
 
     ROOT_PATH = Path(__file__).parent.parent.parent.parent
@@ -632,7 +632,7 @@ if __name__ == "__main__":
 
             pre_cycle_bases_setup(model, bases, coefs_scaled, tensors["alpha"])
 
-            dyn_reg_fns = setup_dynamical_regs(
+            dyn_fns = setup_dynamical_regs(
                 dyn_regs,
                 bases,
                 get_As(model)[0],
@@ -679,8 +679,8 @@ if __name__ == "__main__":
                     dpsi = model.dprog.psi
                     if with_reg:
                         dyn += sum(
-                            dyn_gammas[k] * dyn_reg_fns[k](psi_, dpsi, t)
-                            for k in dyn_reg_fns
+                            dyn_gammas[k] * dyn_fns[k](psi_, dpsi, t)
+                            for k in dyn_fns
                         )
 
                 if (p := psis[n]) is not None:

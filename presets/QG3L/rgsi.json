@@ -16,9 +16,10 @@
     "alpha_no_optim":false,
     "alpha_lr":1e-2,
 
+    "dyn_qg_reg":true,
+    "dyn_qg_gamma":1e2,
 
-    "dyn_reg_qg":true,
-    "gamma_dyn_qg":1e2,
+    "dyn_lap_reg":false,
 
     "no_reg":false,
     "no_wind":false

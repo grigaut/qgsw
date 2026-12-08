@@ -165,13 +165,13 @@ if __name__ == "__main__":
     wind_parser = OptimParamParser("wind")
     wind_parser.set_presets(presets)
     wind_parser.retrieve()
-    reg_qg = DynamicalRegularizationParser("dyn-reg-qg")
+    reg_qg = DynamicalRegularizationParser("dyn-qg")
     reg_qg.set_presets(presets)
     reg_qg.retrieve()
-    reg_div = DynamicalRegularizationParser("dyn-reg-div")
+    reg_div = DynamicalRegularizationParser("dyn-div")
     reg_div.set_presets(presets)
     reg_div.retrieve()
-    reg_lap = DynamicalRegularizationParser("dyn-reg-lap")
+    reg_lap = DynamicalRegularizationParser("dyn-lap")
     reg_lap.set_presets(presets)
     reg_lap.retrieve()
 
@@ -632,7 +632,7 @@ if __name__ == "__main__":
             bcs = [retrieve_bc(space_2d, bases, t, width=6) for t in times]
             ic: SpaceDecomposition = bases["ic"]
 
-            dyn_reg_fns = setup_dynamical_regs(
+            dyn_fns = setup_dynamical_regs(
                 dyn_regs,
                 bases,
                 get_As(model)[0],
@@ -676,7 +676,7 @@ if __name__ == "__main__":
                     if with_reg:
                         dyn += sum(
                             dyn_regs[k].gamma * f(psi_, dpsi, t)
-                            for k, f in dyn_reg_fns.items()
+                            for k, f in dyn_fns.items()
                         )
 
                 if (p := psis[n]) is not None:

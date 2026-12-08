@@ -246,10 +246,17 @@ if folder is not None:
 
     for name, tab in zip(reg_names, tabs):
         with tab:
-            reg = (
-                params[f"dyn_reg_{name}"],
-                params[f"gamma_dyn_{name}"],
-            )
+            try:
+                reg = (
+                    params[f"dyn_{name}"],
+                    params[f"dyn_{name}_gamma"],
+                )
+            except KeyError:
+                reg = (
+                    params[f"dyn_reg_{name}"],
+                    params[f"gamma_dyn_{name}"],
+                )
+
             st.header(f"Regularization type '{name}'")
             st.metric(
                 "With regularization",

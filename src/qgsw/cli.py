@@ -831,6 +831,19 @@ class OptimParamParser:
         self.parser.set_defaults(**filtered_presets)
 
 
+def str_to_bool(value: str | bool) -> bool:  # noqa: FBT001
+    """Convert string to bool."""
+    if isinstance(value, bool):
+        return value
+    val = value.strip().lower()
+    if val == "true":
+        return True
+    if val == "false":
+        return False
+    msg = f"Valeur booléenne invalide : {value!r} (attendu: true/false)"
+    raise argparse.ArgumentTypeError(msg)
+
+
 class OptimBasisParser(OptimParamParser):
     """Optim basis CLI parser."""
 
@@ -866,7 +879,8 @@ class OptimBasisParser(OptimParamParser):
         ### Basis background regularization
         self.parser.add_argument(
             f"--{self.name_kc}-bkg-reg",
-            action="store_true",
+            type=str_to_bool,
+            default="false",
             help=f"Whether to use background regularization for {name}.",
         )
         ### Basis gamma for background
@@ -893,11 +907,11 @@ class DynamicalRegularizationParser:
     @property
     def reg(self) -> bool:
         """Whether to reg the basis coefficients or not."""
-        return not getattr(self.namespace, f"{self.name_sc}_no_reg")
+        return getattr(self.namespace, f"{self.name_sc}_reg")
 
     @reg.setter
     def reg(self, value: bool) -> bool:
-        setattr(self.namespace, f"{self.name_sc}_no_reg", not value)
+        setattr(self.namespace, f"{self.name_sc}_reg", not value)
 
     def __repr__(self) -> str:
         """String representation."""
@@ -919,8 +933,9 @@ class DynamicalRegularizationParser:
         )
         ### Whether to optim
         self.parser.add_argument(
-            f"--{self.name_kc}-no-reg",
-            action="store_true",
+            f"--{self.name_kc}-reg",
+            type=str_to_bool,
+            default="false",
             help="Whether to use this regularization.",
         )
 

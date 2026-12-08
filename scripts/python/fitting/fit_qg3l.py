@@ -107,10 +107,14 @@ if __name__ == "__main__":
     alpha_parser = OptimParamParser("alpha")
     alpha_parser.set_presets(presets)
     alpha_parser.retrieve()
-    reg_qg = DynamicalRegularizationParser("dyn-reg-qg")
+    reg_qg = DynamicalRegularizationParser("dyn-qg")
     reg_qg.set_presets(presets)
     reg_qg.retrieve()
-    reg_lap = DynamicalRegularizationParser("dyn-reg-lap")
+
+    reg_div = DynamicalRegularizationParser("dyn-div")
+    reg_div.set_presets(presets)
+    reg_div.retrieve()
+    reg_lap = DynamicalRegularizationParser("dyn-lap")
     reg_lap.set_presets(presets)
     reg_lap.retrieve()
 
@@ -127,7 +131,7 @@ if __name__ == "__main__":
         args.model_type, basis_dyn, basis_ext, basis_psi, basis_chi
     )
 
-    dyn_regs = {"qg": reg_qg, "lap": reg_lap}
+    dyn_regs = {"qg": reg_qg, "lap": reg_lap, "div": reg_div}
 
     ROOT_PATH = Path(__file__).parent.parent.parent.parent
     config = Configuration.from_toml(ROOT_PATH.joinpath(args.config))
@@ -247,6 +251,7 @@ if __name__ == "__main__":
         | basis_chi.namespace.__dict__
         | reg_qg.namespace.__dict__
         | reg_lap.namespace.__dict__
+        | reg_div.namespace.__dict__
     )
 
     logger.info(
@@ -458,7 +463,7 @@ if __name__ == "__main__":
 
             pre_cycle_bases_setup(model, bases, coefs_scaled, tensors["alpha"])
 
-            dyn_reg_fns = setup_dynamical_regs(
+            dyn_fns = setup_dynamical_regs(
                 dyn_regs,
                 bases,
                 get_As(model)[0],
@@ -492,7 +497,7 @@ if __name__ == "__main__":
                 if with_reg:
                     dyn += sum(
                         dyn_regs[k].gamma * f(psi_, dpsi, t)
-                        for k, f in dyn_reg_fns.items()
+                        for k, f in dyn_fns.items()
                     )
 
                 if (p := psis[n]) is not None:

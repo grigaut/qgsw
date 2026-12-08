@@ -22,8 +22,10 @@
     "basis_ext_gamma":1e2,
     "basis_ext_no_optim":false,
 
-    "dyn_reg_qg":true,
-    "gamma_dyn_qg":1e2,
+    "dyn_qg_reg":true,
+    "dyn_qg_gamma":1,
+
+    "dyn_lap_no_reg":false,
 
     "no_reg":false,
     "no_wind":false
