@@ -13,6 +13,7 @@ from pathlib import Path
 import torch
 
 from qgsw.cli import (
+    DynamicalRegularizationParser,
     OptimBasisParser,
     OptimParamParser,
     ScriptsArgsParser,
@@ -85,7 +86,7 @@ if __name__ == "__main__":
         prefix_default="QG3L",
         cycles_default=4,
     )
-    args.add_regs(1, 1)
+    args.add_no_reg()
     args.add_indices()
     args.add_perturbed_params()
     args.set_presets(presets)
@@ -106,6 +107,12 @@ if __name__ == "__main__":
     alpha_parser = OptimParamParser("alpha")
     alpha_parser.set_presets(presets)
     alpha_parser.retrieve()
+    reg_qg = DynamicalRegularizationParser("dyn-reg-qg")
+    reg_qg.set_presets(presets)
+    reg_qg.retrieve()
+    reg_lap = DynamicalRegularizationParser("dyn-reg-lap")
+    reg_lap.set_presets(presets)
+    reg_lap.retrieve()
 
     with_reg = not args.no_reg
     with_obs_track = args.obs_track
@@ -120,10 +127,7 @@ if __name__ == "__main__":
         args.model_type, basis_dyn, basis_ext, basis_psi, basis_chi
     )
 
-    dyn_regs = {}
-    dyn_regs["qg"] = args.dyn_reg_qg and (not args.no_reg)
-    dyn_regs["div"] = args.dyn_reg_div and (not args.no_reg)
-    dyn_gammas = {"qg": args.gamma_dyn_qg, "div": args.gamma_dyn_div}
+    dyn_regs = {"qg": reg_qg, "lap": reg_lap}
 
     ROOT_PATH = Path(__file__).parent.parent.parent.parent
     config = Configuration.from_toml(ROOT_PATH.joinpath(args.config))
@@ -205,12 +209,20 @@ if __name__ == "__main__":
     ## Regularization
 
     if with_reg:
-        bases_bkg = {k: b.with_background for k, b in bases_parsers.items()}
-        bases_gammas = {k: b.gamma for k, b in bases_parsers.items()}
+        bases_parsers_ = {
+            k: b for k, b in bases_parsers.items() if "bc:" not in k
+        }
+        if "bc:top" in bases_parsers:
+            bases_parsers_["bc:top"] = bases_parsers["bc:top"]
+        bases_bkg = {k: b.with_background for k, b in bases_parsers_.items()}
+        bases_gammas = {k: b.gamma for k, b in bases_parsers_.items()}
+        regs = {k: b.reg for k, b in dyn_regs.items()}
+        dyn_gammas = {k: b.gamma for k, b in dyn_regs.items()}
         msg_reg = (
-            f"[Dynamical regularization] {dyn_regs} with ɣ_dyn = {dyn_gammas}"  # noqa: RUF001
+            f"[Dynamical regularization] {regs}"
+            f"\n\twith ɣ_reg = {dyn_gammas}"  # noqa: RUF001
             f"\n[Background regularization] {bases_bkg}"
-            f" with ɣ_reg = {bases_gammas}"  # noqa: RUF001
+            f"\n\twith ɣ_reg = {bases_gammas}"  # noqa: RUF001
         )
     else:
         msg_reg = "No regularization."
@@ -233,6 +245,8 @@ if __name__ == "__main__":
         | basis_ext.namespace.__dict__
         | basis_psi.namespace.__dict__
         | basis_chi.namespace.__dict__
+        | reg_qg.namespace.__dict__
+        | reg_lap.namespace.__dict__
     )
 
     logger.info(
@@ -477,8 +491,8 @@ if __name__ == "__main__":
                 dpsi = model.dprog.psi
                 if with_reg:
                     dyn += sum(
-                        dyn_gammas[k] * dyn_reg_fns[k](psi_, dpsi, t)
-                        for k in dyn_reg_fns
+                        dyn_regs[k].gamma * f(psi_, dpsi, t)
+                        for k, f in dyn_reg_fns.items()
                     )
 
                 if (p := psis[n]) is not None:
@@ -487,8 +501,8 @@ if __name__ == "__main__":
                     )
             if with_reg:
                 bkg += sum(
-                    bases_parsers[k].gamma * bkg_reg_fns[k](coefs[k])
-                    for k in bkg_reg_fns
+                    bases_parsers[k].gamma * f(coefs[k])
+                    for k, f in bkg_reg_fns.items()
                 )
             if torch.isnan(psi).any():
                 msg = "Overflow"
