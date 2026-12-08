@@ -5,5 +5,5 @@ cd $SRCDIR
 for gamma in 1 10 100 1000 10000
 
 do
-    ./scripts/oar/run_va_enatl60.sh --config=config/enatl60.toml -v --presets=presets/eNATL60/rgsi_bkg.json --basis_dyn_gamma=$gamma"$@"
+    ./scripts/oar/run_va_enatl60.sh --config=config/enatl60.toml -v --presets=presets/eNATL60/rgsi_bkg.json --basis-dyn-gamma=$gamma "$@"
 done
