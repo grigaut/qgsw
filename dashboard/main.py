@@ -199,6 +199,7 @@ if folder is not None:
                 params[f"basis_{name}"],
                 params[f"basis_{name}_lr"],
                 params[f"basis_{name}_bkg_reg"],
+                params[f"basis_{name}_gamma"],
                 params[f"basis_{name}_no_optim"],
             )
             st.header(f"Basis '{name}'")
@@ -208,7 +209,11 @@ if folder is not None:
                 "Background reg",
                 f":{'green' if basis[2] else 'red'}[{basis[2]}]",
             )
-            with_optim = not basis[3]
+            st.metric(
+                "Gamma",
+                f"{basis[3]}",
+            )
+            with_optim = not basis[4]
             st.metric(
                 "With optim",
                 f":{'green' if with_optim else 'red'}[{with_optim}]",
@@ -223,6 +228,7 @@ if folder is not None:
                     params[f"basis_{name}"],
                     params[f"basis_{name}_lr"],
                     params[f"basis_{name}_bkg_reg"],
+                    params[f"basis_{name}_gamma"],
                     params[f"basis_{name}_no_optim"],
                 )
                 st.header(f"Basis '{name}'")
@@ -232,7 +238,11 @@ if folder is not None:
                     "Background reg",
                     f":{'green' if basis[2] else 'red'}[{basis[2]}]",
                 )
-                with_optim = not basis[3]
+                st.metric(
+                    "Gamma",
+                    f"{basis[3]}",
+                )
+                with_optim = not basis[4]
                 st.metric(
                     "With optim",
                     f":{'green' if with_optim else 'red'}[{with_optim}]",
