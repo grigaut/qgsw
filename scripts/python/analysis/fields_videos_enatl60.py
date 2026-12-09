@@ -118,7 +118,7 @@ def setup(
     """
     nb_cycles = len(output.optim.load())
     if cycle >= nb_cycles:
-        return {}, {}, {}
+        return {}, None, {}
     bases_params = output.basis.load()[cycle]
     results = output.results.load()[cycle]
     if model_type == QGPSIQForced.get_type():
@@ -163,7 +163,7 @@ def setup(
         }
 
     if model_type == "RG0":
-        return {}, {}, {}
+        return {}, None, {}
 
     bcs_bases = {
         BCBasisNames.TOP.value: build_basis_from_params_dict(
@@ -363,24 +363,32 @@ if __name__ == "__main__":
         )
         times = torch.arange(data_n_steps, **specs) * data_dt
 
-        ic_field = ic.localize(*space_interior.psi.xy)
-
         zeros = crop(torch.zeros_like(space_interior.psi.xy.x), 2)
-
-        psi_bcs_pert = torch.stack(
-            [
-                retrieve_bc(space_2d, bcs_bases, t, width=6).expand(zeros)
-                for t in times
-            ]
-        )
 
         psi_bcs_f = torch.stack(
             [extract_wide_psi_bc(psi[0, 0], b).expand(zeros) for psi in psis_f]
         )
+
+        if bcs_bases:
+            psi_bcs_pert = torch.stack(
+                [
+                    retrieve_bc(space_2d, bcs_bases, t, width=6).expand(zeros)
+                    for t in times
+                ]
+            )
+
+        else:
+            psi_bcs_pert = torch.stack(
+                [torch.zeros_like(psi_bcs_f[0]) for _ in times]
+            )
+
         psi_bcs = psi_bcs_pert + psi_bcs_f
 
         psi0 = crop(psi0[0, 0], b)
-        ic_field = ic.localize(*space_interior.psi.xy)
+        if ic is None:
+            ic_field = torch.zeros_like(space_interior.psi.xy.x)
+        else:
+            ic_field = ic.localize(*space_interior.psi.xy)
 
         fig, axs = plots.subplots(2, 3, figsize=(10, 10))
         plots.set_rowtitles(["Boundary conditions", "Initial condition"], axs)
