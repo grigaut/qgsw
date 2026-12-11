@@ -295,7 +295,7 @@ if __name__ == "__main__":
                 track_width=50000,
                 track_interval=600000,
                 theta=torch.pi / 12,
-                full_coverage_time=16 * 20 * 3600 * 24,
+                full_coverage_time=4 * 20 * 3600 * 24,
             )
         else:
             obs_mask = SatelliteTrackMask(
