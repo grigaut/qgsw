@@ -19,15 +19,17 @@
     "basis_dyn": "gaussian-exps",
     "basis_dyn_lr":5e5,
     "basis_dyn_bkg_reg":false,
+    "basis_dyn_gamma":1e-2,
     "basis_dyn_no_optim":false,
 
     "alpha_no_optim":false,
     "alpha_lr":1e-2,
 
-    "dyn_qg_reg":true,
-    "dyn_qg_gamma":1e-3,
+    "dyn_qg_reg":false,
+    "dyn_qg_gamma":1e-5,
 
-    "dyn_lap_reg":false,
+    "dyn_lap_reg":true,
+    "dyn_lap_gamma":1e-5,
 
     "basis_bc": "gaussian-exps",
     "basis_bc_lr":1e4,
