@@ -197,11 +197,12 @@ class QGPSIQRGPsi2Transport(QGPSIQ):
             compile_fns (bool, optional): Whether to precompile functions or
             not. Defaults to True.
         """
+        self._g3 = g_prime[2:3]
         super().__init__(
             space_2d=space_2d,
-            H=H,
+            H=H[:2],
             beta_plane=beta_plane,
-            g_prime=g_prime,
+            g_prime=g_prime[:2],
             compile_fns=compile_fns,
         )
         self._A11 = self.A[0, 0]
@@ -448,10 +449,11 @@ class QGPSIQRGPsi2TransportDR(QGPSIQRGPsi2Transport):
 
     def compute_auxillary_matrices(self) -> None:
         """Compute auxillary matrices."""
-        H = self.H[:, 0, 0]
-        g_prime = self.g_prime[:, 0, 0]
+        H = self.H[:2, 0, 0]
+        g_prime = self.g_prime[:2, 0, 0]
 
         self.A = compute_A_tilde(H, g_prime, self.alpha, **defaults.get())
+        self.A[1:2, 1:2] += 1 / H[1:2] / self._g3  # Add 1/(H1 g3) to A22
         self._A11 = self.A[:1, :1]
         self._A12 = self.A[:1, 1:2]
 

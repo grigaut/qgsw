@@ -129,7 +129,7 @@ def _setup(
 ) -> QGPSIQ:
     return MODELS[model_type](
         space_2d=space,
-        H=H[:2],
+        H=H,
         beta_plane=beta_plane,
-        g_prime=g_prime[:2],
+        g_prime=g_prime,
     )
