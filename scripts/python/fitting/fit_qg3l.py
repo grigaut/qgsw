@@ -331,18 +331,18 @@ if __name__ == "__main__":
     if args.perturbed_params:
         msg = "Using perturbed params."
         logger.info(box(msg))
-        H1_, H2_ = 150, 1350
-        g1_, g2_ = g_prime[0], g_prime[1] * 1
+        H1_, H2_, H3_ = 150, 1350, 2600
+        g1_, g2_, g3_ = g_prime[0], g_prime[1] * 1, g_prime[2]
     else:
-        H1_, H2_ = H[0], H[1]
-        g1_, g2_ = g_prime[0], g_prime[1]
+        H1_, H2_, H3_ = H[0], H[1], H[2]
+        g1_, g2_, g3_ = g_prime[0], g_prime[1], g_prime[2]
 
     # Model
     model = setup_model(
         args.model_type,
         space_slice,
-        torch.tensor([H1_, H2_], **specs),
-        torch.tensor([g1_, g2_], **specs),
+        torch.tensor([H1_, H2_, H3_], **specs),
+        torch.tensor([g1_, g2_, g2_], **specs),
         beta_plane,
         dt,
         config.physics.slip_coef,
