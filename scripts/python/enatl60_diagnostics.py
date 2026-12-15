@@ -36,6 +36,9 @@ domain_bounds = {"x": slice(2280, 2884.5), "y": slice(1865, 2688.5)}
 vort_filename = "vorticity.npy"
 div_filename = "divergence.npy"
 sst_filename = "sst.npy"
+momentum_u_filename = "momentum_u.npy"
+momentum_v_filename = "momentum_v.npy"
+continuity_filename = "continuity.npy"
 
 data_dt = 7200
 sigma = 3
@@ -238,7 +241,14 @@ if __name__ == "__main__":
             season: {calendar.month_name[m].lower(): [] for m in months}
             for season, months in season_map.items()
         }
-        for f in [vort_filename, div_filename, sst_filename]:
+        for f in [
+            vort_filename,
+            div_filename,
+            sst_filename,
+            momentum_u_filename,
+            momentum_v_filename,
+            continuity_filename,
+        ]:
             np.save(output_dir / f, output)
 
     for season, months in season_map.items():
@@ -451,8 +461,8 @@ if __name__ == "__main__":
                 "sigma_squared": (sigma_squared_rms, r"$\sigma^2/2$"),
                 "zeta_squared": (zeta_squared_rms, r"$\zeta^2/2$"),
                 "f_zeta": (f_zeta_rms, r"$-f\zeta$"),
-                "f_zeta_g": (f_zeta_g_rms, r"$-f\zeta$"),
-                "f_zeta_a": (f_zeta_a_rms, r"$-f\zeta$"),
+                "f_zeta_g": (f_zeta_g_rms, r"$-f\zeta_g$"),
+                "f_zeta_a": (f_zeta_a_rms, r"$-f\zeta_a$"),
                 "grad_f_u": (
                     grad_f_u_rms,
                     r"$-\nabla^{\perp}f \cdot {\bf{u}}$",
@@ -512,6 +522,153 @@ if __name__ == "__main__":
             gc.collect()
             ds.close()
             gc.collect()
+
+            with logger.timeit("Inferring SW momentum equation zonal terms"):
+                dt_u_g = filt(dt(u_g))
+                dt_u_a = filt(dt(u_a))
+                u_g_grad_u_g = u_g * interpf(dx(u_g)) + v_g * interpf(dy(u_g))
+                u_g_grad_u_a = u_g * interpf(dx(u_a)) + v_g * interpf(dy(u_a))
+                u_a_grad_u_g = u_a * interpf(dx(u_g)) + v_a * interpf(dy(u_g))
+                u_a_grad_u_a = u_a * interpf(dx(u_a)) + v_a * interpf(dy(u_a))
+                f_v_g = -v_g * filt(ds["corio_t"])
+                f_v_a = -v_a * filt(ds["corio_t"])
+                g_dx_eta = 9.81 * interpf(dx(ssh))
+
+                dt_u_g_rms = rms(dt_u_g)
+                dt_u_a_rms = rms(dt_u_a)
+                u_g_grad_u_g_rms = rms(u_g_grad_u_g[:-1])
+                u_g_grad_u_a_rms = rms(u_g_grad_u_a[:-1])
+                u_a_grad_u_g_rms = rms(u_a_grad_u_g[:-1])
+                u_a_grad_u_a_rms = rms(u_a_grad_u_a[:-1])
+                f_v_g_rms = rms(f_v_g[:-1])
+                f_v_a_rms = rms(f_v_a[:-1])
+                g_dx_eta_rms = rms(g_dx_eta[:-1])
+            gc.collect()
+            data_ = np.load(
+                output_dir / momentum_u_filename, allow_pickle=True
+            )
+            data = data_.item()
+            data[season][calendar.month_name[month].lower()] = {
+                "time": (ds["t"][:-1].to_numpy(), r"$t$"),
+                "dt_u_g": (dt_u_g_rms, r"$\partial_t u_g$"),
+                "dt_u_a": (dt_u_a_rms, r"$\partial_t u_a$"),
+                "u_g_grad_u_g": (
+                    u_g_grad_u_g_rms,
+                    r"${\bf{u}}_g \cdot \nabla u_g$",
+                ),
+                "u_g_grad_u_a": (
+                    u_g_grad_u_a_rms,
+                    r"${\bf{u}}_g \cdot \nabla u_a$",
+                ),
+                "u_a_grad_u_g": (
+                    u_a_grad_u_g_rms,
+                    r"${\bf{u}}_a \cdot \nabla u_g$",
+                ),
+                "u_a_grad_u_a": (
+                    u_a_grad_u_a_rms,
+                    r"${\bf{u}}_a \cdot \nabla u_a$",
+                ),
+                "f_v_g": (f_v_g_rms, r"$-f v_g$"),
+                "f_v_a": (f_v_g_rms, r"$-f v_a$"),
+                "g_dx_eta": (g_dx_eta_rms, r"$g \partial_x eta_1 $"),
+            }
+            np.save(output_dir / momentum_u_filename, data)
+            gc.collect()
+            ds.close()
+            gc.collect()
+
+            with logger.timeit(
+                "Inferring SW momentum equation meridional terms"
+            ):
+                dt_v_g = filt(dt(v_g))
+                dt_v_a = filt(dt(v_a))
+                u_g_grad_v_g = u_g * interpf(dx(v_g)) + v_g * interpf(dy(v_g))
+                u_g_grad_v_a = u_g * interpf(dx(v_a)) + v_g * interpf(dy(v_a))
+                u_a_grad_v_g = u_a * interpf(dx(v_g)) + v_a * interpf(dy(v_g))
+                u_a_grad_v_a = u_a * interpf(dx(v_a)) + v_a * interpf(dy(v_a))
+                f_u_g = u_g * filt(ds["corio_t"])
+                f_u_a = u_a * filt(ds["corio_t"])
+                g_dy_eta = 9.81 * interpf(dy(ssh))
+
+                dt_v_g_rms = rms(dt_v_g)
+                dt_v_a_rms = rms(dt_v_a)
+                u_g_grad_v_g_rms = rms(u_g_grad_v_g[:-1])
+                u_g_grad_v_a_rms = rms(u_g_grad_v_a[:-1])
+                u_a_grad_v_g_rms = rms(u_a_grad_v_g[:-1])
+                u_a_grad_v_a_rms = rms(u_a_grad_v_a[:-1])
+                f_u_g_rms = rms(f_u_g[:-1])
+                f_u_a_rms = rms(f_u_a[:-1])
+                g_dy_eta_rms = rms(g_dy_eta[:-1])
+            gc.collect()
+            data_ = np.load(
+                output_dir / momentum_v_filename, allow_pickle=True
+            )
+            data = data_.item()
+            data[season][calendar.month_name[month].lower()] = {
+                "time": (ds["t"][:-1].to_numpy(), r"$t$"),
+                "dt_v_g": (dt_v_g_rms, r"$\partial_t v_g$"),
+                "dt_v_a": (dt_v_a_rms, r"$\partial_t v_a$"),
+                "u_g_grad_v_g": (
+                    u_g_grad_v_g_rms,
+                    r"${\bf{u}}_g \cdot \nabla v_g$",
+                ),
+                "u_g_grad_v_a": (
+                    u_g_grad_v_a_rms,
+                    r"${\bf{u}}_g \cdot \nabla v_a$",
+                ),
+                "u_a_grad_v_g": (
+                    u_a_grad_v_g_rms,
+                    r"${\bf{u}}_a \cdot \nabla v_g$",
+                ),
+                "u_a_grad_v_a": (
+                    u_a_grad_v_a_rms,
+                    r"${\bf{u}}_a \cdot \nabla v_a$",
+                ),
+                "f_u_g": (f_u_g_rms, r"$f u_g$"),
+                "f_u_a": (f_u_g_rms, r"$f u_a$"),
+                "g_dy_eta": (g_dy_eta_rms, r"$g \partial_y eta_1 $"),
+            }
+            np.save(output_dir / momentum_v_filename, data)
+            gc.collect()
+            ds.close()
+            gc.collect()
+
+            with logger.timeit("Inferring SW continuity equation terms"):
+                dt_eta1 = filt(dt(ssh))
+                u_g_grad_eta1 = u_g * interpf(dx(ssh)) + v_g * interpf(dy(ssh))
+                u_a_grad_eta1 = u_a * interpf(dx(ssh)) + v_a * interpf(dy(ssh))
+                eta1_div_u = ssh * div
+
+                dt_eta1_rms = rms(dt_eta1)
+                u_g_grad_eta1_rms = rms(u_g_grad_eta1[:-1])
+                u_a_grad_eta1_rms = rms(u_a_grad_eta1[:-1])
+                eta1_div_u_rms = rms(eta1_div_u[:-1])
+            gc.collect()
+            data_ = np.load(
+                output_dir / continuity_filename, allow_pickle=True
+            )
+            data = data_.item()
+            data[season][calendar.month_name[month].lower()] = {
+                "time": (ds["t"][:-1].to_numpy(), r"$t$"),
+                "dt_eta1": (dt_eta1_rms, r"$\partial_t \eta_1$"),
+                "u_g_grad_eta1": (
+                    u_g_grad_eta1_rms,
+                    r"${\bf{u}}_g \cdot \nabla \eta_1$",
+                ),
+                "u_a_grad_eta1": (
+                    u_a_grad_eta1_rms,
+                    r"${\bf{u}}_a \cdot \nabla \eta_1$",
+                ),
+                "eta1_div_u": (
+                    eta1_div_u_rms,
+                    r"$\eta_1 \nabla \cdot {\bf{u}}$",
+                ),
+            }
+            np.save(output_dir / continuity_filename, data)
+            gc.collect()
+            ds.close()
+            gc.collect()
+
             logger.end_section(m_token, "Done")
 
         logger.end_section(s_token)
