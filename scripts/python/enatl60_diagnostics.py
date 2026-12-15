@@ -238,7 +238,7 @@ if __name__ == "__main__":
             return da.diff(dim="t", label="lower") / data_dt
 
         output = {
-            season: {calendar.month_name[m].lower(): [] for m in months}
+            season: {calendar.month_name[m].lower(): {} for m in months}
             for season, months in season_map.items()
         }
         for f in [
