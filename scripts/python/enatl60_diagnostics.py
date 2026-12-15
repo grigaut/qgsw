@@ -368,11 +368,11 @@ if __name__ == "__main__":
                 ),
                 "Dtg_vort_g": (
                     Dtg_vort_g_rms,
-                    r"$\mathrm{D}_g \zeta_g / \mathrm{D}_t$",
+                    r"$\mathrm{D}_g \zeta_g / \mathrm{D} t$",
                 ),
                 "Dtg_vort_a": (
                     Dtg_vort_a_rms,
-                    r"$\mathrm{D}_g \zeta_a / \mathrm{D}_t$",
+                    r"$\mathrm{D}_g \zeta_a / \mathrm{D} t$",
                 ),
                 "vort_div_u": (vort_div_u_rms, r"$\zeta \delta$"),
                 "vort_g_div_u": (vort_g_div_u_rms, r"$\zeta_g \delta$"),
@@ -540,6 +540,8 @@ if __name__ == "__main__":
                 u_g_grad_u_a_rms = rms(u_g_grad_u_a[:-1])
                 u_a_grad_u_g_rms = rms(u_a_grad_u_g[:-1])
                 u_a_grad_u_a_rms = rms(u_a_grad_u_a[:-1])
+                Dt_g_u_g_rms = rms(dt_u_g + u_g_grad_u_g[:1])
+                Dt_g_u_a_rms = rms(dt_u_a + u_g_grad_u_a[:1])
                 f_v_g_rms = rms(f_v_g[:-1])
                 f_v_a_rms = rms(f_v_a[:-1])
                 g_dx_eta_rms = rms(g_dx_eta[:-1])
@@ -552,6 +554,8 @@ if __name__ == "__main__":
                 "time": (ds["t"][:-1].to_numpy(), r"$t$"),
                 "dt_u_g": (dt_u_g_rms, r"$\partial_t u_g$"),
                 "dt_u_a": (dt_u_a_rms, r"$\partial_t u_a$"),
+                "Dt_g_u_g": (Dt_g_u_g_rms, r"$\mathrm{D}_g u_g / Dt$"),
+                "Dt_g_u_a": (Dt_g_u_a_rms, r"$\mathrm{D}_g u_a / Dt$"),
                 "u_g_grad_u_g": (
                     u_g_grad_u_g_rms,
                     r"${\bf{u}}_g \cdot \nabla u_g$",
@@ -596,6 +600,8 @@ if __name__ == "__main__":
                 u_g_grad_v_a_rms = rms(u_g_grad_v_a[:-1])
                 u_a_grad_v_g_rms = rms(u_a_grad_v_g[:-1])
                 u_a_grad_v_a_rms = rms(u_a_grad_v_a[:-1])
+                Dt_g_v_g_rms = rms(dt_v_g + u_g_grad_v_g[:1])
+                Dt_g_v_a_rms = rms(dt_v_a + u_g_grad_v_a[:1])
                 f_u_g_rms = rms(f_u_g[:-1])
                 f_u_a_rms = rms(f_u_a[:-1])
                 g_dy_eta_rms = rms(g_dy_eta[:-1])
@@ -608,6 +614,8 @@ if __name__ == "__main__":
                 "time": (ds["t"][:-1].to_numpy(), r"$t$"),
                 "dt_v_g": (dt_v_g_rms, r"$\partial_t v_g$"),
                 "dt_v_a": (dt_v_a_rms, r"$\partial_t v_a$"),
+                "Dt_g_v_g": (Dt_g_v_g_rms, r"$\mathrm{D}_g v_g / Dt$"),
+                "Dt_g_v_a": (Dt_g_v_a_rms, r"$\mathrm{D}_g v_a / Dt$"),
                 "u_g_grad_v_g": (
                     u_g_grad_v_g_rms,
                     r"${\bf{u}}_g \cdot \nabla v_g$",
