@@ -569,7 +569,7 @@ if __name__ == "__main__":
                     r"${\bf{u}}_a \cdot \nabla u_a$",
                 ),
                 "f_v_g": (f_v_g_rms, r"$-f v_g$"),
-                "f_v_a": (f_v_g_rms, r"$-f v_a$"),
+                "f_v_a": (f_v_a_rms, r"$-f v_a$"),
                 "g_dx_eta": (g_dx_eta_rms, r"$g \partial_x \eta_1 $"),
             }
             np.save(output_dir / momentum_u_filename, data)
@@ -625,7 +625,7 @@ if __name__ == "__main__":
                     r"${\bf{u}}_a \cdot \nabla v_a$",
                 ),
                 "f_u_g": (f_u_g_rms, r"$f u_g$"),
-                "f_u_a": (f_u_g_rms, r"$f u_a$"),
+                "f_u_a": (f_u_a_rms, r"$f u_a$"),
                 "g_dy_eta": (g_dy_eta_rms, r"$g \partial_y \eta_1 $"),
             }
             np.save(output_dir / momentum_v_filename, data)
