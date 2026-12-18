@@ -1,4 +1,4 @@
-SRCDIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+SRCDIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd $SRCDIR
 # QG3L
 
