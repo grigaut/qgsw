@@ -26,7 +26,7 @@
     "alpha_lr":1e-2,
 
     "dyn_qg_reg":true,
-    "dyn_qg_gamma":1e-5,
+    "dyn_qg_gamma":1e-4,
 
     "dyn_lap_reg":false,
     "dyn_lap_gamma":1e-5,
