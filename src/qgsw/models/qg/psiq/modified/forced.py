@@ -249,9 +249,7 @@ class QGPSIQRGPsi2Transport(QGPSIQ):
     )
 
     def compute_drag_homogeneous(self, psi: torch.Tensor) -> torch.Tensor:  # noqa: D102
-        omega = self.interp(
-            self.lap_h(psi, self.space.dx, self.space.dy) * self.masks.psi,
-        )
+        omega = self.interp(self.lap_h(psi) * self.masks.psi)
         bottom_drag = -self.bottom_drag_coef * omega[..., [-1], :, :]
         if self.space.nl - 1 == 1:
             fcg_drag = self.curl_tau + bottom_drag
@@ -384,7 +382,6 @@ class QGPSIQRGPsi2Transport(QGPSIQ):
         q = q_i + q_bc
 
         q_with_bc = self.q_bc.expand(q)
-
         div_flux = self.compute_div_flux_inhomogeneous(u, v, q_with_bc)
         # wind forcing + bottom drag
         fcg_drag = self.compute_drag_inhomogeneous(psi)
@@ -716,9 +713,7 @@ class QGPSIQTot(QGPSIQ):
     )
 
     def compute_drag_homogeneous(self, psi: torch.Tensor) -> torch.Tensor:  # noqa: D102
-        omega = self.interp(
-            self.lap_h(psi, self.space.dx, self.space.dy) * self.masks.psi,
-        )
+        omega = self.interp(self.lap_h(psi) * self.masks.psi)
         bottom_drag = -self.bottom_drag_coef * omega[..., [-1], :, :]
         if self.space.nl - 1 == 1:
             fcg_drag = self.curl_tau + bottom_drag

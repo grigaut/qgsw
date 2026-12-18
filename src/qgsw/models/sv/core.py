@@ -401,9 +401,7 @@ class SurfaceVorticity(NamedObject[ModelName], metaclass=ABCCounter):
 
         with logger.section("Compiling function..."):
             self.div_flux = (
-                OptimizableFunction(div_flux)
-                if self.compute_zeta_g_from_psi_g
-                else div_flux
+                OptimizableFunction(div_flux) if self.compile_fns else div_flux
             )
 
     def set_flux_inhomogeneous(self) -> None:
