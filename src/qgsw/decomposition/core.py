@@ -200,16 +200,16 @@ def build_basis_from_config(
     """
     width_for_bc = 6 if wide_bc else 4
     match basis_name:
-        case BCBasisNames.TOP:
+        case BCBasisNames.TOP.value:
             bc_x, bc_y = retrieve_bc_grids(*space.psi.xy, width_for_bc)
             xx, yy = bc_x.top, bc_y.top
-        case BCBasisNames.BOTTOM:
+        case BCBasisNames.BOTTOM.value:
             bc_x, bc_y = retrieve_bc_grids(*space.psi.xy, width_for_bc)
             xx, yy = bc_x.bottom, bc_y.bottom
-        case BCBasisNames.LEFT:
+        case BCBasisNames.LEFT.value:
             bc_x, bc_y = retrieve_bc_grids(*space.psi.xy, width_for_bc)
             xx, yy = bc_x.left, bc_y.left
-        case BCBasisNames.RIGHT:
+        case BCBasisNames.RIGHT.value:
             bc_x, bc_y = retrieve_bc_grids(*space.psi.xy, width_for_bc)
             xx, yy = bc_x.right, bc_y.right
         case _:
