@@ -146,6 +146,10 @@ if folder is not None:
         badges.append(":orange-badge[No regularization]")
     else:
         badges.append(":green-badge[With regularization]")
+    if params.get("sparse_obs"):
+        badges.append(":green-badge[Sparse observations]")
+    else:
+        badges.append(":red-badge[No sparse observations]")
 
     if params.get("perturbed_params"):
         badges.append(":orange-badge[Perturbed params]")
@@ -248,7 +252,7 @@ if folder is not None:
                     f":{'green' if with_optim else 'red'}[{with_optim}]",
                 )
 
-    reg_names = ["qg", "div"]
+    reg_names = ["qg", "div", "lap"]
 
     st.header("Dynamical regularizations")
 
@@ -258,7 +262,7 @@ if folder is not None:
         with tab:
             try:
                 reg = (
-                    params[f"dyn_{name}"],
+                    params[f"dyn_{name}_reg"],
                     params[f"dyn_{name}_gamma"],
                 )
             except KeyError:
