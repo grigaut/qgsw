@@ -14,16 +14,16 @@ done
 
 # QG3L
 
-./scripts/oar/launch_rgsi_regs_gammas_qg3l.sh --z2 --z3 --contiguous
+./scripts/oar/launch_rgsi_regs_gammas_qg3l.sh --z2 --z3 --long
 
-./scripts/oar/launch_rgf_gammas_qg3l.sh --z2 --z3 --contiguous
+./scripts/oar/launch_rgf_gammas_qg3l.sh --z2 --z3 --long
 
-./scripts/oar/launch_rgsi_regs_gammas_qg3l.sh --z2 --z3 --contiguous --perturbed-params
+./scripts/oar/launch_rgsi_regs_gammas_qg3l.sh --z2 --z3 --perturbed-params --long
 
-./scripts/oar/launch_rgsi_regs_gammas_qg3l.sh --z2 --z3 --contiguous --perturbed-params --alpha-no-optim
+./scripts/oar/launch_rgsi_regs_gammas_qg3l.sh --z2 --z3 --perturbed-params --long --alpha-no-optim
 
-./scripts/oar/launch_rgf_gammas_qg3l.sh --z2 --z3 --contiguous --perturbed-params
+./scripts/oar/launch_rgf_gammas_qg3l.sh --z2 --z3 --perturbed-params --long
 
 
-./scripts/oar/run_va_qg3l.sh --config=config/variational_analysis.toml -v --presets=presets/QG3L/rg0.json --z2 --z3 --contiguous
-./scripts/oar/run_va_qg3l.sh --config=config/variational_analysis.toml -v --presets=presets/QG3L/rg0.json --z2 --z3 --contiguous --perturbed-params
+./scripts/oar/run_va_qg3l.sh --config=config/variational_analysis.toml -v --presets=presets/QG3L/rg0.json --z2 --z3 --long
+./scripts/oar/run_va_qg3l.sh --config=config/variational_analysis.toml -v --presets=presets/QG3L/rg0.json --z2 --z3 --long --perturbed-params
